@@ -10,10 +10,12 @@ import {
   type Uuid,
 } from "@agentmesh/protocol";
 import { findDependencyCycle } from "../domain/dependency-graph.js";
+import { transitionTask } from "../domain/task.js";
 import { DomainError } from "../errors.js";
-import type { ReadRepositories } from "../repositories.js";
+import type { Repositories } from "../repositories.js";
 import {
   found,
+  loadTask,
   parse,
   record,
   revise,
@@ -22,7 +24,7 @@ import {
   type UpdateContext,
 } from "./support.js";
 
-/** Manages tasks and their dependencies. Status changes, readiness and claims come in M3. */
+/** Manages tasks and their dependencies. `TaskWorkflowService` changes their status. */
 export class TaskService {
   readonly #dependencies: ServiceDependencies;
 
@@ -94,7 +96,39 @@ export class TaskService {
     });
   }
 
-  /** Makes `taskId` wait for `dependsOnTaskId`. */
+  /**
+   * Deletes a task that nothing refers to. Only backlog and cancelled tasks can be deleted, and
+   * their events are kept. To stop other work, cancel the task.
+   */
+  async delete(id: Uuid, context?: OperationContext): Promise<void> {
+    await this.#dependencies.unitOfWork.write(async (repositories) => {
+      const { task, project } = await loadTask(repositories, id);
+      if (task.status !== "backlog" && task.status !== "cancelled") {
+        throw new DomainError("INVALID_TRANSITION", `A ${task.status} task cannot be deleted`);
+      }
+      const dependencies = await repositories.dependencies.list(project.id);
+      const workspaces = await repositories.workspaces.list(project.id);
+      if (dependencies.some(({ dependsOnTaskId }) => dependsOnTaskId === id)) {
+        throw new DomainError("IN_USE", `Other tasks depend on task ${id}`);
+      }
+      if (workspaces.some(({ taskId }) => taskId === id)) {
+        throw new DomainError("IN_USE", `Task ${id} still has a workspace`);
+      }
+      await repositories.tasks.delete(id);
+      await record(
+        repositories,
+        this.#dependencies,
+        project,
+        { type: "task.deleted", payload: { taskId: id } },
+        context,
+      );
+    });
+  }
+
+  /**
+   * Makes `taskId` wait for `dependsOnTaskId`. If that is not completed yet, a `ready` task
+   * returns to the backlog, and a task already claimed or finished is refused.
+   */
   async addDependency(
     taskId: Uuid,
     dependsOnTaskId: Uuid,
@@ -138,6 +172,9 @@ export class TaskService {
         { type: "task.dependency_added", payload: { dependency } },
         context,
       );
+      if (prerequisite.status !== "completed") {
+        await this.#makeWait(repositories, project, task, context);
+      }
       return dependency;
     });
   }
@@ -172,12 +209,37 @@ export class TaskService {
       );
     });
   }
-}
 
-async function loadTask(
-  { tasks, projects }: ReadRepositories,
-  id: Uuid,
-): Promise<{ task: Task; project: Project }> {
-  const task = found(await tasks.get(id), "Task", id);
-  return { task, project: found(await projects.get(task.projectId), "Project", task.projectId) };
+  async #makeWait(
+    repositories: Repositories,
+    project: Project,
+    task: Task,
+    context: OperationContext | undefined,
+  ): Promise<void> {
+    if (task.status === "backlog" || task.status === "blocked") return;
+    if (task.status !== "ready") {
+      throw new DomainError(
+        "INVALID_TRANSITION",
+        `A ${task.status} task cannot gain an unfinished prerequisite`,
+      );
+    }
+    const waiting = transitionTask(task, { to: "backlog" }, this.#dependencies.clock.now());
+    await repositories.tasks.update(waiting);
+    await record(
+      repositories,
+      this.#dependencies,
+      project,
+      {
+        type: "task.status_changed",
+        payload: {
+          taskId: task.id,
+          revision: waiting.revision,
+          from: task.status,
+          to: waiting.status,
+          reason: "A prerequisite was added",
+        },
+      },
+      context,
+    );
+  }
 }

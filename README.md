@@ -2,16 +2,16 @@
 
 Agent-agnostic coordination infrastructure for parallel AI-assisted software development. AgentMesh is designed to let several coding agents work on one repository through isolated Git worktrees, dependency-aware tasks, file ownership, conflict detection and safe integration.
 
-> **Status: pre-alpha, Milestone 2 (Git workspaces).** Internal TypeScript services can store projects, agents, tasks and dependencies locally, and manage isolated Git worktrees. There is no CLI, SDK or MCP server yet, and nothing is published.
+> **Status: pre-alpha, Milestone 3 (task coordination).** Internal TypeScript services can store projects, agents and tasks locally, coordinate claims on dependent tasks, and manage isolated Git worktrees. There is no CLI, SDK or MCP server yet, and nothing is published.
 
 ## Packages
 
-| Package                                    | What exists today                                                                         |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------- |
-| [`@agentmesh/protocol`](packages/protocol) | Zod schemas and types for entities, inputs and events                                     |
-| [`@agentmesh/core`](packages/core)         | Task and workspace rules, cycle detection, application services and repository interfaces |
-| [`@agentmesh/storage`](packages/storage)   | SQLite tables, migrations, repositories, event log and outbox                             |
-| [`@agentmesh/git`](packages/git)           | Creates, inspects and safely removes Git worktrees                                        |
+| Package                                    | What exists today                                                                                     |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| [`@agentmesh/protocol`](packages/protocol) | Zod schemas and types for entities, inputs and events                                                 |
+| [`@agentmesh/core`](packages/core)         | Task and workspace rules, dependency planning, claims, application services and repository interfaces |
+| [`@agentmesh/storage`](packages/storage)   | SQLite tables, migrations, repositories, event log and outbox                                         |
+| [`@agentmesh/git`](packages/git)           | Creates, inspects and safely removes Git worktrees                                                    |
 
 ## Getting started
 

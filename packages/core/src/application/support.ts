@@ -2,10 +2,11 @@ import {
   agentMeshEventSchema,
   type AgentMeshEvent,
   type Project,
+  type Task,
   type Uuid,
 } from "@agentmesh/protocol";
 import { DomainError } from "../errors.js";
-import type { Repositories, UnitOfWork } from "../repositories.js";
+import type { ReadRepositories, Repositories, UnitOfWork } from "../repositories.js";
 import type { Clock, IdGenerator } from "../runtime.js";
 
 export interface ServiceDependencies {
@@ -73,7 +74,7 @@ export function revise<T extends { revision: number }>(
   return Object.fromEntries(Object.entries(merged).filter(([, value]) => value !== null)) as T;
 }
 
-type EventBody = AgentMeshEvent extends infer E
+export type EventBody = AgentMeshEvent extends infer E
   ? E extends AgentMeshEvent
     ? Pick<E, "type" | "payload">
     : never
@@ -108,4 +109,12 @@ export async function record(
       createdAt: now,
     });
   }
+}
+
+export async function loadTask(
+  { tasks, projects }: ReadRepositories,
+  id: Uuid,
+): Promise<{ task: Task; project: Project }> {
+  const task = found(await tasks.get(id), "Task", id);
+  return { task, project: found(await projects.get(task.projectId), "Project", task.projectId) };
 }

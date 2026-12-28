@@ -6,7 +6,7 @@ import { promisify } from "node:util";
 import { Worker } from "node:worker_threads";
 import { expect, it } from "vitest";
 import { openStorage } from "@agentmesh/storage";
-import { setup, temporaryDatabase, withCode } from "./support.js";
+import { localProject, setup, temporaryDatabase, withCode } from "./support.js";
 
 const fixtures = join(import.meta.dirname, "fixtures");
 const PROCESSES = 4;
@@ -52,6 +52,27 @@ it("separate processes can write to one database at once", { timeout: 30_000 }, 
     repositories.events.readAfter(project.id, 0, 1_000),
   );
   expect(events).toHaveLength(2 * writes + 1);
+});
+
+it("separate processes never claim the same task twice", { timeout: 60_000 }, async () => {
+  const path = temporaryDatabase();
+  const { storage, projects, agents, tasks, workflow } = setup(path);
+  const { id: projectId } = await projects.create(localProject);
+  for (let i = 0; i < PROCESSES; i++) {
+    await agents.register({ projectId, name: `agent ${String(i)}`, provider: "p" });
+  }
+  const count = 25;
+  for (let i = 0; i < count; i++) {
+    const task = await tasks.create({ projectId, title: `task ${String(i)}` });
+    await workflow.markReady(task.id);
+  }
+
+  const output = await runTogether("claimer.ts", path, 0);
+  const claimed = output.flatMap((line) => JSON.parse(line) as string[]);
+  expect(claimed).toHaveLength(count);
+  expect(new Set(claimed).size).toBe(count);
+  const active = await storage.unitOfWork.read((r) => r.assignments.listActive(projectId));
+  expect(active).toHaveLength(count);
 });
 
 it("waits for a migration in progress before reading the schema version", async () => {

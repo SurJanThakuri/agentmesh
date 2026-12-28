@@ -1,6 +1,7 @@
 import type {
   Agent,
   AgentMeshEvent,
+  Assignment,
   Project,
   Task,
   TaskDependency,
@@ -25,6 +26,14 @@ export interface TaskReader {
   get(id: Uuid): Promise<Task | undefined>;
   /** Most urgent first, then oldest first. */
   list(projectId: Uuid, filter?: { status?: TaskStatus }): Promise<Task[]>;
+  /** The tasks that `taskId` depends on directly. */
+  listPrerequisites(taskId: Uuid): Promise<Task[]>;
+}
+
+export interface AssignmentReader {
+  getActive(taskId: Uuid): Promise<Assignment | undefined>;
+  /** Oldest claim first. */
+  listActive(projectId: Uuid): Promise<Assignment[]>;
 }
 
 export interface TaskDependencyReader {
@@ -52,7 +61,13 @@ interface Updater<T> {
 
 export interface ProjectRepository extends ProjectReader, Inserter<Project>, Updater<Project> {}
 export interface AgentRepository extends AgentReader, Inserter<Agent>, Updater<Agent> {}
-export interface TaskRepository extends TaskReader, Inserter<Task>, Updater<Task> {}
+export interface TaskRepository extends TaskReader, Inserter<Task>, Updater<Task> {
+  /** Also deletes the task's own dependencies and assignment history. */
+  delete(id: Uuid): Promise<void>;
+}
+/** Inserting a second active assignment for a task fails with `ALREADY_EXISTS`. */
+export interface AssignmentRepository
+  extends AssignmentReader, Inserter<Assignment>, Updater<Assignment> {}
 export interface TaskDependencyRepository extends TaskDependencyReader, Inserter<TaskDependency> {
   delete(id: Uuid): Promise<void>;
 }
@@ -97,6 +112,7 @@ export interface ReadRepositories {
   projects: ProjectReader;
   agents: AgentReader;
   tasks: TaskReader;
+  assignments: AssignmentReader;
   dependencies: TaskDependencyReader;
   workspaces: WorkspaceReader;
   events: EventReader;
@@ -107,6 +123,7 @@ export interface Repositories extends ReadRepositories {
   projects: ProjectRepository;
   agents: AgentRepository;
   tasks: TaskRepository;
+  assignments: AssignmentRepository;
   dependencies: TaskDependencyRepository;
   workspaces: WorkspaceRepository;
   events: EventLog;

@@ -22,4 +22,4 @@ Both were reproduced on Windows, and each has a regression test.
 - If AgentMesh stops midway through a removal, a directory named `<workspace>.removed-<id>` can remain. Its contents were already approved for deletion, so it is safe to delete by hand.
 - Hooks in the user's repository, such as `post-checkout`, still run when a worktree is created, as they do with Git.
 - The specification has no event for removal, so `workspace.removed` was added. Events never include the worktree's path.
-- A workspace links to its task and agent. The reverse links on tasks and agents are left to the assignment workflow in M3.
+- A workspace links to its task and agent. The reverse links on tasks and agents are not maintained; see [decision 0006](0006-task-coordination.md).

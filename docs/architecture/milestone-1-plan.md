@@ -119,4 +119,4 @@ The direction stays `storage → core → protocol`. `storage` gains `drizzle-or
 - **A small migration runner replaces Drizzle's**, which is unsafe when two processes start together. See [decision 0004](../decisions/0004-local-persistence.md).
 - **Two extra error codes:** `STORAGE_CLOSED` and `STORAGE_CONSTRAINT_FAILED`.
 - **New agents start `offline`**, because registering an agent does not mean it is running.
-- **Adding a dependency does not check the task's status.** M3 must decide what happens when a task that is already `ready` or further along gains a prerequisite.
+- **Adding a dependency does not check the task's status.** M3 settled this: see [decision 0006](../decisions/0006-task-coordination.md).

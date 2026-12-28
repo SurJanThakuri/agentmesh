@@ -100,3 +100,12 @@ describe("inspecting workspaces", () => {
     expect((await eventTypes()).at(-1)).toBe("workspace.archived");
   });
 });
+
+it("does not delete a task that still has a workspace", async () => {
+  const { projectId, tasks, workspaces } = await setup();
+  const task = await tasks.create({ projectId, title: "t" });
+  const { id } = await workspaces.create({ projectId, name: "one", taskId: task.id });
+  await expect(tasks.delete(task.id)).rejects.toThrow(withCode("IN_USE"));
+  await workspaces.remove(id);
+  await tasks.delete(task.id);
+});

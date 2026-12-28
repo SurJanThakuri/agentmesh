@@ -1,9 +1,12 @@
 import { z } from "zod";
 import {
   agentSchema,
+  assignmentSchema,
   projectModeSchema,
+  reasonSchema,
   taskDependencySchema,
   taskSchema,
+  taskStatusSchema,
   updateAgentInputSchema,
   updateProjectInputSchema,
   updateTaskInputSchema,
@@ -50,6 +53,29 @@ export const agentMeshEventSchema = z.discriminatedUnion("type", [
   ),
   event("task.dependency_added", z.strictObject({ dependency: taskDependencySchema })),
   event("task.dependency_removed", z.strictObject({ dependency: taskDependencySchema })),
+  event(
+    "task.assigned",
+    z.strictObject({ taskId: uuidSchema, revision, agentId: uuidSchema.nullable() }),
+  ),
+  event(
+    "task.claimed",
+    z.strictObject({ taskId: uuidSchema, revision, assignment: assignmentSchema }),
+  ),
+  event("task.started", z.strictObject({ taskId: uuidSchema, revision, agentId: uuidSchema })),
+  event("task.completed", z.strictObject({ taskId: uuidSchema, revision })),
+  event("task.blocked", z.strictObject({ taskId: uuidSchema, revision, reason: reasonSchema })),
+  // Transitions that have no event of their own.
+  event(
+    "task.status_changed",
+    z.strictObject({
+      taskId: uuidSchema,
+      revision,
+      from: taskStatusSchema,
+      to: taskStatusSchema,
+      reason: reasonSchema.optional(),
+    }),
+  ),
+  event("task.deleted", z.strictObject({ taskId: uuidSchema })),
   event("workspace.created", z.strictObject({ workspace: workspaceSchema.omit({ path: true }) })),
   event(
     "workspace.changed",

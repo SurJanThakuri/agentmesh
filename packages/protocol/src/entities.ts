@@ -214,3 +214,24 @@ export const createWorkspaceInputSchema = z.strictObject({
   baseRef: z.string().min(1).max(500).optional(),
 });
 export type CreateWorkspaceInput = z.infer<typeof createWorkspaceInputSchema>;
+
+/** How a claim ended, or `active` while the agent holds it. */
+export const assignmentStatusSchema = z.enum(["active", "completed", "released", "expired"]);
+export type AssignmentStatus = z.infer<typeof assignmentStatusSchema>;
+
+/** One agent's claim on one task. A task has at most one active assignment. */
+export const assignmentSchema = z.strictObject({
+  id: uuidSchema,
+  projectId: uuidSchema,
+  taskId: uuidSchema,
+  agentId: uuidSchema,
+  status: assignmentStatusSchema,
+  claimedAt: utcTimestampSchema,
+  /** The claim can be recovered after this time unless the agent renews it. */
+  expiresAt: utcTimestampSchema,
+  endedAt: utcTimestampSchema.optional(),
+  revision: revisionSchema,
+});
+export type Assignment = z.infer<typeof assignmentSchema>;
+
+export const reasonSchema = z.string().trim().min(1).max(2_000);

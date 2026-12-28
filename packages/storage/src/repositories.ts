@@ -3,7 +3,16 @@ import type { AgentMeshEvent } from "@agentmesh/protocol";
 import { and, asc, desc, eq, getTableColumns, gt, type InferSelectModel } from "drizzle-orm";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import { translateError } from "./errors.js";
-import { agents, events, outbox, projects, taskDependencies, tasks, workspaces } from "./schema.js";
+import {
+  assignments,
+  agents,
+  events,
+  outbox,
+  projects,
+  taskDependencies,
+  tasks,
+  workspaces,
+} from "./schema.js";
 
 export type Connection = BetterSQLite3Database;
 
@@ -40,7 +49,7 @@ export function createRepositories(connect: () => Connection): Repositories {
     });
 
   const save = (
-    table: typeof projects | typeof agents | typeof tasks | typeof workspaces,
+    table: typeof projects | typeof agents | typeof tasks | typeof workspaces | typeof assignments,
     entity: { id: string; revision: number },
   ) =>
     query((db) => {
@@ -118,8 +127,49 @@ export function createRepositories(connect: () => Connection): Repositories {
             .all()
             .map(fromRow),
         ),
+      listPrerequisites: (taskId) =>
+        query((db) =>
+          db
+            .select(getTableColumns(tasks))
+            .from(tasks)
+            .innerJoin(taskDependencies, eq(taskDependencies.dependsOnTaskId, tasks.id))
+            .where(eq(taskDependencies.taskId, taskId))
+            .orderBy(asc(tasks.createdAt), asc(tasks.id))
+            .all()
+            .map(fromRow),
+        ),
       insert: (task) => query((db) => void db.insert(tasks).values(task).run()),
       update: (task) => save(tasks, task),
+      delete: (id) =>
+        query((db) => {
+          db.delete(taskDependencies).where(eq(taskDependencies.taskId, id)).run();
+          db.delete(assignments).where(eq(assignments.taskId, id)).run();
+          db.delete(tasks).where(eq(tasks.id, id)).run();
+        }),
+    },
+
+    assignments: {
+      getActive: (taskId) =>
+        query((db) => {
+          const row = db
+            .select()
+            .from(assignments)
+            .where(and(eq(assignments.taskId, taskId), eq(assignments.status, "active")))
+            .get();
+          return row && fromRow(row);
+        }),
+      listActive: (projectId) =>
+        query((db) =>
+          db
+            .select()
+            .from(assignments)
+            .where(and(eq(assignments.projectId, projectId), eq(assignments.status, "active")))
+            .orderBy(asc(assignments.claimedAt), asc(assignments.id))
+            .all()
+            .map(fromRow),
+        ),
+      insert: (assignment) => query((db) => void db.insert(assignments).values(assignment).run()),
+      update: (assignment) => save(assignments, assignment),
     },
 
     dependencies: {

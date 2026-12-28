@@ -6,6 +6,7 @@ const allowed = new Set([
   "backlog>ready",
   "backlog>cancelled",
   "ready>claimed",
+  "ready>backlog",
   "ready>cancelled",
   "claimed>in_progress",
   "claimed>ready",
@@ -66,6 +67,10 @@ describe("transitionTask", () => {
     expect(transitionTask(taskIn("claimed"), { to: "ready" }, now)).not.toHaveProperty(
       "assignedAgentId",
     );
+  });
+
+  it("keeps a reservation made before the task was claimable", () => {
+    expect(transitionTask(taskIn("backlog"), { to: "ready" }, now).assignedAgentId).toBe(agentId);
   });
 
   it("requires an agent to return reviewed work to progress", () => {

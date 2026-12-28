@@ -6,6 +6,8 @@ export type {
   UpdateContext,
 } from "./application/support.js";
 export { TaskService } from "./application/task-service.js";
+export { TaskWorkflowService } from "./application/task-workflow-service.js";
+export type { Claim, TaskWorkflowDependencies } from "./application/task-workflow-service.js";
 export { WorkspaceService } from "./application/workspace-service.js";
 export type {
   ReconcileReport,
@@ -15,6 +17,8 @@ export type {
   WorkspaceSettings,
 } from "./application/workspace-service.js";
 export { findDependencyCycle } from "./domain/dependency-graph.js";
+export { planTasks } from "./domain/readiness.js";
+export type { PlannedTask } from "./domain/readiness.js";
 export { canTransitionTask, transitionTask } from "./domain/task.js";
 export type { TaskTransition } from "./domain/task.js";
 export { observedWorkspaceStatus } from "./domain/workspace.js";

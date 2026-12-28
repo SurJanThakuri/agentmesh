@@ -7,12 +7,16 @@ import {
   randomIdGenerator,
   systemClock,
   TaskService,
+  TaskWorkflowService,
+  type Clock,
   type UnitOfWork,
 } from "@agentmesh/core";
 import { openStorage } from "@agentmesh/storage";
 import { expect, onTestFinished } from "vitest";
 
 export const missingId = "3f0c8a52-7b1e-4c8e-9d55-0a6c1f1b2e34";
+
+export const LEASE_MS = 60_000;
 
 export const localProject = {
   name: "demo",
@@ -35,12 +39,13 @@ export function temporaryDatabase(): string {
   return join(directory, "state.db");
 }
 
-export function createServices(unitOfWork: UnitOfWork) {
-  const dependencies = { unitOfWork, clock: systemClock, ids: randomIdGenerator };
+export function createServices(unitOfWork: UnitOfWork, clock: Clock = systemClock) {
+  const dependencies = { unitOfWork, clock, ids: randomIdGenerator };
   return {
     projects: new ProjectService(dependencies),
     agents: new AgentService(dependencies),
     tasks: new TaskService(dependencies),
+    workflow: new TaskWorkflowService({ ...dependencies, leaseDurationMs: LEASE_MS }),
   };
 }
 

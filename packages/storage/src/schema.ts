@@ -2,6 +2,7 @@ import type {
   AgentCapability,
   AgentMeshEvent,
   AgentStatus,
+  AssignmentStatus,
   ProjectMode,
   TaskStatus,
   WorkspaceStatus,
@@ -130,6 +131,48 @@ export const taskDependencies = sqliteTable(
     index("task_dependencies_depends_on").on(table.dependsOnTaskId),
     check("task_dependencies_type_valid", oneOf(table.type, ["blocks"])),
     check("task_dependencies_not_self", sql`${table.taskId} <> ${table.dependsOnTaskId}`),
+  ],
+);
+
+export const assignments = sqliteTable(
+  "assignments",
+  {
+    id: text().primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id),
+    taskId: text("task_id")
+      .notNull()
+      .references(() => tasks.id),
+    agentId: text("agent_id")
+      .notNull()
+      .references(() => agents.id),
+    status: text().$type<AssignmentStatus>().notNull(),
+    claimedAt: text("claimed_at").notNull(),
+    expiresAt: text("expires_at").notNull(),
+    endedAt: text("ended_at"),
+    revision: integer().notNull(),
+  },
+  (table) => [
+    // The database itself guarantees that a task has one claim at a time.
+    uniqueIndex("assignments_one_active_per_task")
+      .on(table.taskId)
+      .where(sql`status = 'active'`),
+    index("assignments_task").on(table.taskId),
+    index("assignments_project_status").on(table.projectId, table.status),
+    check(
+      "assignments_status_valid",
+      oneOf(table.status, [
+        "active",
+        "completed",
+        "released",
+        "expired",
+      ] satisfies AssignmentStatus[]),
+    ),
+    check(
+      "assignments_ended_when_inactive",
+      sql`(${table.status} = 'active') = (${table.endedAt} IS NULL)`,
+    ),
   ],
 );
 

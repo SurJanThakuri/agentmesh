@@ -23,6 +23,7 @@ describe("openStorage", () => {
     const strict = tables.filter((table) => table.strict === 1).map((table) => table.name);
     expect(strict.sort()).toEqual([
       "agents",
+      "assignments",
       "events",
       "outbox",
       "projects",

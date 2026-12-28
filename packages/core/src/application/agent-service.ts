@@ -16,7 +16,7 @@ import {
   type UpdateContext,
 } from "./support.js";
 
-/** Manages durable agent identities. Running sessions, and so status changes, come in M3. */
+/** Manages durable agent identities. Running sessions, and so status changes, come later. */
 export class AgentService {
   readonly #dependencies: ServiceDependencies;
 

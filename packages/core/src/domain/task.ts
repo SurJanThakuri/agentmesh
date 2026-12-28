@@ -3,7 +3,7 @@ import { DomainError } from "../errors.js";
 
 const transitions: Record<TaskStatus, readonly TaskStatus[]> = {
   backlog: ["ready", "cancelled"],
-  ready: ["claimed", "cancelled"],
+  ready: ["claimed", "backlog", "cancelled"],
   claimed: ["in_progress", "ready", "blocked", "cancelled"],
   in_progress: ["review", "blocked", "cancelled"],
   review: ["completed", "in_progress", "cancelled"],
@@ -21,7 +21,7 @@ export type TaskTransition =
 
 /**
  * Returns the task in its new status. This is the only way to change a task's status.
- * Returning to `ready` clears the assignment, so that any agent can claim the task.
+ * Giving up a claim clears the assignment, so that any agent can claim the task.
  */
 export function transitionTask(task: Task, transition: TaskTransition, now: UtcTimestamp): Task {
   const { to } = transition;
@@ -30,8 +30,9 @@ export function transitionTask(task: Task, transition: TaskTransition, now: UtcT
   }
 
   const { assignedAgentId, ...unassigned } = task;
+  const givesUpClaim = to === "ready" && task.status !== "backlog";
   const agentId =
-    to === "ready" ? undefined : transition.to === "claimed" ? transition.agentId : assignedAgentId;
+    transition.to === "claimed" ? transition.agentId : givesUpClaim ? undefined : assignedAgentId;
   if (to === "in_progress" && agentId === undefined) {
     throw new DomainError("INVALID_TRANSITION", "A task needs an assigned agent to be in progress");
   }
