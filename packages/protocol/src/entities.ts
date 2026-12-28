@@ -1,0 +1,170 @@
+import { z } from "zod";
+import { utcTimestampSchema, uuidSchema } from "./primitives.js";
+
+const nameSchema = z.string().trim().min(1).max(200);
+const descriptionSchema = z.string().max(20_000);
+const pathSchema = z.string().min(1);
+const revisionSchema = z.int().positive();
+
+export const projectModeSchema = z.enum(["local", "shared"]);
+export type ProjectMode = z.infer<typeof projectModeSchema>;
+
+const projectFields = {
+  name: nameSchema,
+  rootPath: pathSchema,
+  repositoryRoot: pathSchema,
+  defaultBranch: nameSchema,
+  remoteProjectId: uuidSchema.optional(),
+};
+
+const remoteIdMatchesMode = (project: {
+  mode: ProjectMode;
+  remoteProjectId?: string | undefined;
+}): boolean => (project.mode === "shared") === (project.remoteProjectId !== undefined);
+
+const remoteIdMessage = {
+  error: "A shared project needs a remoteProjectId, and a local project must not have one",
+  path: ["remoteProjectId"],
+};
+
+export const projectSchema = z
+  .strictObject({
+    id: uuidSchema,
+    ...projectFields,
+    mode: projectModeSchema,
+    revision: revisionSchema,
+    createdAt: utcTimestampSchema,
+    updatedAt: utcTimestampSchema,
+  })
+  .refine(remoteIdMatchesMode, remoteIdMessage);
+export type Project = z.infer<typeof projectSchema>;
+
+export const createProjectInputSchema = z
+  .strictObject({ ...projectFields, mode: projectModeSchema.default("local") })
+  .refine(remoteIdMatchesMode, remoteIdMessage);
+export type CreateProjectInput = z.input<typeof createProjectInputSchema>;
+
+const hasChange = (changes: object): boolean =>
+  Object.values(changes).some((value) => value !== undefined);
+const hasChangeMessage = { error: "Provide at least one field to change" };
+
+export const updateProjectInputSchema = z
+  .strictObject({ name: nameSchema.optional(), defaultBranch: nameSchema.optional() })
+  .refine(hasChange, hasChangeMessage);
+export type UpdateProjectInput = z.infer<typeof updateProjectInputSchema>;
+
+export const agentCapabilitySchema = z.enum([
+  "task:read",
+  "task:update",
+  "task:claim",
+  "workspace:read",
+  "workspace:create",
+  "ownership:read",
+  "ownership:write",
+  "conflict:read",
+  "integration:plan",
+]);
+export type AgentCapability = z.infer<typeof agentCapabilitySchema>;
+
+const capabilitiesSchema = z
+  .array(agentCapabilitySchema)
+  .refine((values) => new Set(values).size === values.length, {
+    error: "Capabilities must be unique",
+  });
+
+export const agentStatusSchema = z.enum(["idle", "working", "waiting", "offline"]);
+export type AgentStatus = z.infer<typeof agentStatusSchema>;
+
+export const agentSchema = z.strictObject({
+  id: uuidSchema,
+  projectId: uuidSchema,
+  name: nameSchema,
+  provider: nameSchema,
+  adapter: nameSchema.optional(),
+  status: agentStatusSchema,
+  capabilities: capabilitiesSchema,
+  workspaceId: uuidSchema.optional(),
+  lastSeenAt: utcTimestampSchema.optional(),
+  revision: revisionSchema,
+  createdAt: utcTimestampSchema,
+});
+export type Agent = z.infer<typeof agentSchema>;
+
+export const registerAgentInputSchema = z.strictObject({
+  projectId: uuidSchema,
+  name: nameSchema,
+  provider: nameSchema,
+  adapter: nameSchema.optional(),
+  capabilities: capabilitiesSchema.default([]),
+});
+export type RegisterAgentInput = z.input<typeof registerAgentInputSchema>;
+
+/** In update inputs, `null` clears an optional field and an absent field is left unchanged. */
+export const updateAgentInputSchema = z
+  .strictObject({
+    name: nameSchema.optional(),
+    provider: nameSchema.optional(),
+    adapter: nameSchema.nullable().optional(),
+    capabilities: capabilitiesSchema.optional(),
+  })
+  .refine(hasChange, hasChangeMessage);
+export type UpdateAgentInput = z.infer<typeof updateAgentInputSchema>;
+
+export const taskStatusSchema = z.enum([
+  "backlog",
+  "ready",
+  "claimed",
+  "in_progress",
+  "review",
+  "completed",
+  "blocked",
+  "cancelled",
+]);
+export type TaskStatus = z.infer<typeof taskStatusSchema>;
+
+/** Higher is more urgent. */
+const prioritySchema = z.int().min(0).max(100);
+
+export const taskSchema = z.strictObject({
+  id: uuidSchema,
+  projectId: uuidSchema,
+  title: nameSchema,
+  description: descriptionSchema.optional(),
+  status: taskStatusSchema,
+  priority: prioritySchema,
+  assignedAgentId: uuidSchema.optional(),
+  workspaceId: uuidSchema.optional(),
+  baseCommit: z
+    .string()
+    .regex(/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/, "Must be a full Git commit ID")
+    .optional(),
+  revision: revisionSchema,
+  createdAt: utcTimestampSchema,
+  updatedAt: utcTimestampSchema,
+});
+export type Task = z.infer<typeof taskSchema>;
+
+export const createTaskInputSchema = z.strictObject({
+  projectId: uuidSchema,
+  title: nameSchema,
+  description: descriptionSchema.optional(),
+  priority: prioritySchema.default(0),
+});
+export type CreateTaskInput = z.input<typeof createTaskInputSchema>;
+
+export const updateTaskInputSchema = z
+  .strictObject({
+    title: nameSchema.optional(),
+    description: descriptionSchema.nullable().optional(),
+    priority: prioritySchema.optional(),
+  })
+  .refine(hasChange, hasChangeMessage);
+export type UpdateTaskInput = z.infer<typeof updateTaskInputSchema>;
+
+export const taskDependencySchema = z.strictObject({
+  id: uuidSchema,
+  taskId: uuidSchema,
+  dependsOnTaskId: uuidSchema,
+  type: z.literal("blocks"),
+});
+export type TaskDependency = z.infer<typeof taskDependencySchema>;

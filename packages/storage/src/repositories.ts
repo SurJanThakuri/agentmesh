@@ -1,0 +1,181 @@
+import { DomainError, type RecordedEvent, type Repositories } from "@agentmesh/core";
+import type { AgentMeshEvent } from "@agentmesh/protocol";
+import { and, asc, desc, eq, getTableColumns, gt, type InferSelectModel } from "drizzle-orm";
+import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
+import { translateError } from "./errors.js";
+import { agents, events, outbox, projects, taskDependencies, tasks } from "./schema.js";
+
+export type Connection = BetterSQLite3Database;
+
+type NullableKeys<T> = { [K in keyof T]: null extends T[K] ? K : never }[keyof T];
+type WithoutNulls<T> = Omit<T, NullableKeys<T>> & {
+  [K in NullableKeys<T>]?: NonNullable<T[K]>;
+};
+
+/** SQL uses NULL for a missing value; entities leave the property out. */
+function fromRow<T extends object>(row: T): WithoutNulls<T> {
+  return Object.fromEntries(
+    Object.entries(row).filter(([, value]) => value !== null),
+  ) as WithoutNulls<T>;
+}
+
+/** The reverse, so that an update clears columns whose property is missing. */
+function toRow<T extends object>(columns: Record<string, unknown>, entity: T): T {
+  const empty = Object.fromEntries(Object.keys(columns).map((name) => [name, null]));
+  return { ...empty, ...entity };
+}
+
+/**
+ * @param connect returns the connection, or throws once the transaction has ended
+ */
+export function createRepositories(connect: () => Connection): Repositories {
+  /** Runs a synchronous query as a promise, translating SQLite errors. */
+  const query = <T>(run: (db: Connection) => T): Promise<T> =>
+    new Promise((resolve, reject) => {
+      try {
+        resolve(run(connect()));
+      } catch (error) {
+        reject(translateError(error));
+      }
+    });
+
+  const save = (
+    table: typeof projects | typeof agents | typeof tasks,
+    entity: { id: string; revision: number },
+  ) =>
+    query((db) => {
+      const { changes } = db
+        .update(table)
+        .set(toRow(getTableColumns(table), entity))
+        .where(and(eq(table.id, entity.id), eq(table.revision, entity.revision - 1)))
+        .run();
+      if (changes === 0) {
+        throw new DomainError(
+          "REVISION_CONFLICT",
+          `Record ${entity.id} has changed or no longer exists`,
+        );
+      }
+    });
+
+  return {
+    projects: {
+      get: (id) =>
+        query((db) => {
+          const row = db.select().from(projects).where(eq(projects.id, id)).get();
+          return row && fromRow(row);
+        }),
+      list: () =>
+        query((db) =>
+          db
+            .select()
+            .from(projects)
+            .orderBy(asc(projects.name), asc(projects.id))
+            .all()
+            .map(fromRow),
+        ),
+      insert: (project) => query((db) => void db.insert(projects).values(project).run()),
+      update: (project) => save(projects, project),
+    },
+
+    agents: {
+      get: (id) =>
+        query((db) => {
+          const row = db.select().from(agents).where(eq(agents.id, id)).get();
+          return row && fromRow(row);
+        }),
+      list: (projectId) =>
+        query((db) =>
+          db
+            .select()
+            .from(agents)
+            .where(eq(agents.projectId, projectId))
+            .orderBy(asc(agents.name))
+            .all()
+            .map(fromRow),
+        ),
+      insert: (agent) => query((db) => void db.insert(agents).values(agent).run()),
+      update: (agent) => save(agents, agent),
+    },
+
+    tasks: {
+      get: (id) =>
+        query((db) => {
+          const row = db.select().from(tasks).where(eq(tasks.id, id)).get();
+          return row && fromRow(row);
+        }),
+      list: (projectId, filter = {}) =>
+        query((db) =>
+          db
+            .select()
+            .from(tasks)
+            .where(
+              and(
+                eq(tasks.projectId, projectId),
+                filter.status === undefined ? undefined : eq(tasks.status, filter.status),
+              ),
+            )
+            .orderBy(desc(tasks.priority), asc(tasks.createdAt), asc(tasks.id))
+            .all()
+            .map(fromRow),
+        ),
+      insert: (task) => query((db) => void db.insert(tasks).values(task).run()),
+      update: (task) => save(tasks, task),
+    },
+
+    dependencies: {
+      list: (projectId) =>
+        query((db) =>
+          db
+            .select(getTableColumns(taskDependencies))
+            .from(taskDependencies)
+            .innerJoin(tasks, eq(tasks.id, taskDependencies.taskId))
+            .where(eq(tasks.projectId, projectId))
+            .orderBy(asc(taskDependencies.id))
+            .all(),
+        ),
+      insert: (dependency) =>
+        query((db) => void db.insert(taskDependencies).values(dependency).run()),
+      delete: (id) =>
+        query((db) => void db.delete(taskDependencies).where(eq(taskDependencies.id, id)).run()),
+    },
+
+    events: {
+      append: (event) => query((db) => void db.insert(events).values(event).run()),
+      readAfter: (projectId, sequence, limit) =>
+        query((db) =>
+          db
+            .select()
+            .from(events)
+            .where(and(eq(events.projectId, projectId), gt(events.sequence, sequence)))
+            .orderBy(asc(events.sequence))
+            .limit(limit)
+            .all()
+            .map(toRecordedEvent),
+        ),
+    },
+
+    outbox: {
+      enqueue: (item) => query((db) => void db.insert(outbox).values(item).run()),
+      listPending: (limit) =>
+        query((db) =>
+          db
+            .select({
+              id: outbox.id,
+              eventId: outbox.eventId,
+              idempotencyKey: outbox.idempotencyKey,
+              createdAt: outbox.createdAt,
+            })
+            .from(outbox)
+            .where(eq(outbox.status, "pending"))
+            .orderBy(asc(outbox.sequence))
+            .limit(limit)
+            .all(),
+        ),
+    },
+  };
+}
+
+function toRecordedEvent({ sequence, ...row }: InferSelectModel<typeof events>): RecordedEvent {
+  // Events are validated before they are appended and cannot change afterwards.
+  return { sequence, event: fromRow(row) as unknown as AgentMeshEvent };
+}

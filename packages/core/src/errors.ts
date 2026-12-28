@@ -13,3 +13,13 @@ export class AgentMeshError<TCode extends string = string> extends Error {
     this.code = code;
   }
 }
+
+export type DomainErrorCode =
+  | "VALIDATION_FAILED"
+  | "NOT_FOUND"
+  | "ALREADY_EXISTS"
+  | "INVALID_TRANSITION"
+  | "DEPENDENCY_CYCLE"
+  | "REVISION_CONFLICT";
+
+export class DomainError extends AgentMeshError<DomainErrorCode> {}

@@ -2,15 +2,15 @@
 
 Agent-agnostic coordination infrastructure for parallel AI-assisted software development. AgentMesh is designed to let several coding agents work on one repository through isolated Git worktrees, dependency-aware tasks, file ownership, conflict detection and safe integration.
 
-> **Status: pre-alpha, Milestone 0 (foundation).** There is no CLI, SDK or MCP server yet, and nothing is published. The repository currently contains the toolchain, package boundaries and a few shared building blocks.
+> **Status: pre-alpha, Milestone 1 (domain and local storage).** Projects, agents, tasks and dependencies can be stored locally through internal TypeScript services. There is no CLI, SDK, MCP server or Git integration yet, and nothing is published.
 
 ## Packages
 
-| Package                                    | What exists today                                                  |
-| ------------------------------------------ | ------------------------------------------------------------------ |
-| [`@agentmesh/protocol`](packages/protocol) | Zod schemas for identifiers and UTC timestamps                     |
-| [`@agentmesh/core`](packages/core)         | Base error type; clock and ID generator ports                      |
-| [`@agentmesh/storage`](packages/storage)   | Opens a SQLite database with the required settings (no tables yet) |
+| Package                                    | What exists today                                                                 |
+| ------------------------------------------ | --------------------------------------------------------------------------------- |
+| [`@agentmesh/protocol`](packages/protocol) | Zod schemas and types for entities, inputs and events                             |
+| [`@agentmesh/core`](packages/core)         | Task transitions, cycle detection, application services and repository interfaces |
+| [`@agentmesh/storage`](packages/storage)   | SQLite tables, migrations, repositories, event log and outbox                     |
 
 ## Getting started
 
@@ -28,5 +28,5 @@ yarn check
 
 - [Specification](docs/AGENTMESH_SPEC.md): product scope, architecture and milestones
 - [Architecture overview](docs/architecture/overview.md): packages and dependency direction
-- [Milestone 1 plan](docs/architecture/milestone-1-plan.md): what is next
+- [Milestone 1 plan](docs/architecture/milestone-1-plan.md): scope and what changed while building it
 - [Decision records](docs/decisions)

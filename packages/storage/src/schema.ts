@@ -1,0 +1,182 @@
+import type {
+  AgentCapability,
+  AgentMeshEvent,
+  AgentStatus,
+  ProjectMode,
+  TaskStatus,
+} from "@agentmesh/protocol";
+import { sql } from "drizzle-orm";
+import {
+  check,
+  index,
+  integer,
+  sqliteTable,
+  text,
+  uniqueIndex,
+  type AnySQLiteColumn,
+} from "drizzle-orm/sqlite-core";
+
+// After changing this file, run `yarn workspace @agentmesh/storage db:generate`, then review the
+// SQL. Drizzle cannot express STRICT tables or triggers, so add those to the SQL by hand.
+
+const oneOf = (column: AnySQLiteColumn, values: readonly string[]) =>
+  sql`${column} IN (${sql.raw(values.map((value) => `'${value}'`).join(", "))})`;
+
+export const projects = sqliteTable(
+  "projects",
+  {
+    id: text().primaryKey(),
+    name: text().notNull(),
+    rootPath: text("root_path").notNull(),
+    repositoryRoot: text("repository_root").notNull(),
+    defaultBranch: text("default_branch").notNull(),
+    mode: text().$type<ProjectMode>().notNull(),
+    remoteProjectId: text("remote_project_id"),
+    revision: integer().notNull(),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("projects_repository_root_unique").on(table.repositoryRoot),
+    check("projects_mode_valid", oneOf(table.mode, ["local", "shared"] satisfies ProjectMode[])),
+    check(
+      "projects_remote_id_matches_mode",
+      sql`(${table.mode} = 'shared') = (${table.remoteProjectId} IS NOT NULL)`,
+    ),
+  ],
+);
+
+export const agents = sqliteTable(
+  "agents",
+  {
+    id: text().primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id),
+    name: text().notNull(),
+    provider: text().notNull(),
+    adapter: text(),
+    status: text().$type<AgentStatus>().notNull(),
+    capabilities: text({ mode: "json" }).$type<AgentCapability[]>().notNull(),
+    workspaceId: text("workspace_id"),
+    lastSeenAt: text("last_seen_at"),
+    revision: integer().notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("agents_project_name_unique").on(table.projectId, table.name),
+    check(
+      "agents_status_valid",
+      oneOf(table.status, ["idle", "working", "waiting", "offline"] satisfies AgentStatus[]),
+    ),
+  ],
+);
+
+export const tasks = sqliteTable(
+  "tasks",
+  {
+    id: text().primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id),
+    title: text().notNull(),
+    description: text(),
+    status: text().$type<TaskStatus>().notNull(),
+    priority: integer().notNull(),
+    assignedAgentId: text("assigned_agent_id").references(() => agents.id),
+    workspaceId: text("workspace_id"),
+    baseCommit: text("base_commit"),
+    revision: integer().notNull(),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    index("tasks_project_status").on(table.projectId, table.status),
+    check(
+      "tasks_status_valid",
+      oneOf(table.status, [
+        "backlog",
+        "ready",
+        "claimed",
+        "in_progress",
+        "review",
+        "completed",
+        "blocked",
+        "cancelled",
+      ] satisfies TaskStatus[]),
+    ),
+    check(
+      "tasks_active_has_agent",
+      sql`${table.status} NOT IN ('claimed', 'in_progress') OR ${table.assignedAgentId} IS NOT NULL`,
+    ),
+  ],
+);
+
+export const taskDependencies = sqliteTable(
+  "task_dependencies",
+  {
+    id: text().primaryKey(),
+    taskId: text("task_id")
+      .notNull()
+      .references(() => tasks.id),
+    dependsOnTaskId: text("depends_on_task_id")
+      .notNull()
+      .references(() => tasks.id),
+    type: text().$type<"blocks">().notNull(),
+  },
+  (table) => [
+    uniqueIndex("task_dependencies_unique").on(table.taskId, table.dependsOnTaskId),
+    index("task_dependencies_depends_on").on(table.dependsOnTaskId),
+    check("task_dependencies_type_valid", oneOf(table.type, ["blocks"])),
+    check("task_dependencies_not_self", sql`${table.taskId} <> ${table.dependsOnTaskId}`),
+  ],
+);
+
+export const events = sqliteTable(
+  "events",
+  {
+    sequence: integer().primaryKey({ autoIncrement: true }),
+    id: text().notNull(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id),
+    type: text().$type<AgentMeshEvent["type"]>().notNull(),
+    version: integer().notNull(),
+    actorId: text("actor_id"),
+    correlationId: text("correlation_id"),
+    payload: text({ mode: "json" }).notNull(),
+    occurredAt: text("occurred_at").notNull(),
+    recordedAt: text("recorded_at").notNull(),
+    origin: text().$type<AgentMeshEvent["origin"]>().notNull(),
+  },
+  (table) => [
+    uniqueIndex("events_id_unique").on(table.id),
+    index("events_project_sequence").on(table.projectId, table.sequence),
+    check("events_origin_valid", oneOf(table.origin, ["local", "remote"])),
+  ],
+);
+
+export const outbox = sqliteTable(
+  "outbox",
+  {
+    sequence: integer().primaryKey({ autoIncrement: true }),
+    id: text().notNull(),
+    eventId: text("event_id")
+      .notNull()
+      .references(() => events.id),
+    idempotencyKey: text("idempotency_key").notNull(),
+    status: text().$type<"pending" | "acknowledged" | "rejected">().notNull().default("pending"),
+    attempts: integer().notNull().default(0),
+    lastError: text("last_error"),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("outbox_id_unique").on(table.id),
+    uniqueIndex("outbox_event_unique").on(table.eventId),
+    uniqueIndex("outbox_idempotency_key_unique").on(table.idempotencyKey),
+    index("outbox_pending")
+      .on(table.sequence)
+      .where(sql`status = 'pending'`),
+    check("outbox_status_valid", oneOf(table.status, ["pending", "acknowledged", "rejected"])),
+  ],
+);

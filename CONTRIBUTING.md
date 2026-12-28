@@ -32,6 +32,10 @@ Tests and type checking read package source directly, so neither needs a build f
 
 Put tests in `packages/<name>/test/**/*.test.ts` and import the package by name, so they exercise its public API. Use real SQLite files and real Git repositories in temporary directories rather than mocks. Close every handle: Windows will not delete open files.
 
+## Changing the database
+
+Edit `packages/storage/src/schema.ts`, run `yarn workspace @agentmesh/storage db:generate --name <change>`, and review the SQL. Add `STRICT` to new tables by hand. Never edit a migration that has been released.
+
 ## Adding a package
 
 Add one only when the current milestone needs it. Copy the manifest shape of an existing package, then add its allowed dependencies to `eslint.config.js` and the architecture overview.

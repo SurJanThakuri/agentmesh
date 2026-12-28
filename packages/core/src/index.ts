@@ -1,3 +1,16 @@
-export { AgentMeshError } from "./errors.js";
-export { randomIdGenerator, systemClock } from "./ports.js";
-export type { Clock, IdGenerator } from "./ports.js";
+export { AgentService } from "./application/agent-service.js";
+export { ProjectService } from "./application/project-service.js";
+export type {
+  OperationContext,
+  ServiceDependencies,
+  UpdateContext,
+} from "./application/support.js";
+export { TaskService } from "./application/task-service.js";
+export { findDependencyCycle } from "./domain/dependency-graph.js";
+export { canTransitionTask, transitionTask } from "./domain/task.js";
+export type { TaskTransition } from "./domain/task.js";
+export { AgentMeshError, DomainError } from "./errors.js";
+export type { DomainErrorCode } from "./errors.js";
+export type * from "./repositories.js";
+export { randomIdGenerator, systemClock } from "./runtime.js";
+export type { Clock, IdGenerator } from "./runtime.js";

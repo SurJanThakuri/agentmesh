@@ -7,7 +7,7 @@ This page describes what is in the repository now. The [specification](../AGENTM
 ```text
 storage ──> core ──> protocol ──> zod
    │
-   └──> better-sqlite3
+   └──> better-sqlite3, drizzle-orm
 ```
 
 An arrow means "imports". `storage` may also import `protocol` directly. The graph has no cycles, and ESLint rejects imports that would create one.
