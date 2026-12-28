@@ -1,0 +1,27 @@
+{
+  "name": "@agentmesh/git",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Git worktree operations for AgentMesh, using the native Git CLI",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "@agentmesh/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup"
+  },
+  "dependencies": {
+    "@agentmesh/core": "workspace:^"
+  }
+}

@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import BetterSqlite3 from "better-sqlite3";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { openStorage } from "@agentmesh/storage";
-import { localProject, setup, temporaryDatabase, withCode } from "./support.js";
+import { localProject, missingId, setup, temporaryDatabase, withCode } from "./support.js";
 
 function inspect(path: string) {
   const database = new BetterSqlite3(path);
@@ -28,6 +28,7 @@ describe("openStorage", () => {
       "projects",
       "task_dependencies",
       "tasks",
+      "workspaces",
     ]);
     expect(database.pragma("journal_mode", { simple: true })).toBe("wal");
     expect(() => database.exec("UPDATE events SET type = 'x'")).toThrow("append-only");
@@ -41,6 +42,21 @@ describe("openStorage", () => {
     await first.storage.close();
 
     expect(await setup(path).projects.get(project.id)).toEqual(project);
+  });
+
+  it("upgrades a database from the first version and keeps its data", async () => {
+    const path = temporaryDatabase();
+    const database = new BetterSqlite3(path);
+    const initial = new URL("../migrations/0000_initial.sql", import.meta.url);
+    database.exec(readFileSync(initial, "utf8"));
+    database.exec(`INSERT INTO projects VALUES
+      ('${missingId}', 'demo', '/r', '/r', 'main', 'local', NULL, 1, 'then', 'then')`);
+    database.pragma("user_version = 1");
+    database.close();
+
+    const { projects, storage } = setup(path);
+    expect(await projects.get(missingId)).toMatchObject({ name: "demo" });
+    expect(await storage.unitOfWork.read((r) => r.workspaces.list(missingId))).toEqual([]);
   });
 
   it("refuses a database from a newer version without changing it", async () => {

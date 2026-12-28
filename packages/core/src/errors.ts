@@ -20,6 +20,8 @@ export type DomainErrorCode =
   | "ALREADY_EXISTS"
   | "INVALID_TRANSITION"
   | "DEPENDENCY_CYCLE"
-  | "REVISION_CONFLICT";
+  | "REVISION_CONFLICT"
+  | "UNSAVED_CHANGES"
+  | "UNMERGED_BRANCH";
 
 export class DomainError extends AgentMeshError<DomainErrorCode> {}

@@ -1,0 +1,16 @@
+import { AgentMeshError } from "@agentmesh/core";
+
+export type GitErrorCode =
+  | "GIT_NOT_FOUND"
+  | "GIT_COMMAND_FAILED"
+  | "GIT_TIMEOUT"
+  | "GIT_OUTPUT_TOO_LARGE"
+  | "GIT_REF_NOT_FOUND"
+  | "GIT_INVALID_BRANCH_NAME"
+  | "UNSAFE_PATH"
+  | "PATH_EXISTS"
+  | "WORKTREE_DIRTY"
+  | "WORKTREE_IN_USE"
+  | "WORKTREE_LOCKED";
+
+export class GitError extends AgentMeshError<GitErrorCode> {}

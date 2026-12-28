@@ -7,6 +7,7 @@ import type {
   TaskStatus,
   UtcTimestamp,
   Uuid,
+  Workspace,
 } from "@agentmesh/protocol";
 
 export interface ProjectReader {
@@ -30,6 +31,12 @@ export interface TaskDependencyReader {
   list(projectId: Uuid): Promise<TaskDependency[]>;
 }
 
+export interface WorkspaceReader {
+  get(id: Uuid): Promise<Workspace | undefined>;
+  /** Ordered by name. */
+  list(projectId: Uuid): Promise<Workspace[]>;
+}
+
 /** Inserting a duplicate fails with `ALREADY_EXISTS`. */
 interface Inserter<T> {
   insert(entity: T): Promise<void>;
@@ -47,6 +54,11 @@ export interface ProjectRepository extends ProjectReader, Inserter<Project>, Upd
 export interface AgentRepository extends AgentReader, Inserter<Agent>, Updater<Agent> {}
 export interface TaskRepository extends TaskReader, Inserter<Task>, Updater<Task> {}
 export interface TaskDependencyRepository extends TaskDependencyReader, Inserter<TaskDependency> {
+  delete(id: Uuid): Promise<void>;
+}
+
+export interface WorkspaceRepository
+  extends WorkspaceReader, Inserter<Workspace>, Updater<Workspace> {
   delete(id: Uuid): Promise<void>;
 }
 
@@ -86,6 +98,7 @@ export interface ReadRepositories {
   agents: AgentReader;
   tasks: TaskReader;
   dependencies: TaskDependencyReader;
+  workspaces: WorkspaceReader;
   events: EventReader;
   outbox: OutboxReader;
 }
@@ -95,6 +108,7 @@ export interface Repositories extends ReadRepositories {
   agents: AgentRepository;
   tasks: TaskRepository;
   dependencies: TaskDependencyRepository;
+  workspaces: WorkspaceRepository;
   events: EventLog;
   outbox: Outbox;
 }

@@ -4,6 +4,7 @@ import type {
   AgentStatus,
   ProjectMode,
   TaskStatus,
+  WorkspaceStatus,
 } from "@agentmesh/protocol";
 import { sql } from "drizzle-orm";
 import {
@@ -129,6 +130,42 @@ export const taskDependencies = sqliteTable(
     index("task_dependencies_depends_on").on(table.dependsOnTaskId),
     check("task_dependencies_type_valid", oneOf(table.type, ["blocks"])),
     check("task_dependencies_not_self", sql`${table.taskId} <> ${table.dependsOnTaskId}`),
+  ],
+);
+
+export const workspaces = sqliteTable(
+  "workspaces",
+  {
+    id: text().primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id),
+    taskId: text("task_id").references(() => tasks.id),
+    agentId: text("agent_id").references(() => agents.id),
+    name: text().notNull(),
+    path: text().notNull(),
+    branchName: text("branch_name").notNull(),
+    baseCommit: text("base_commit").notNull(),
+    status: text().$type<WorkspaceStatus>().notNull(),
+    revision: integer().notNull(),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("workspaces_project_name_unique").on(table.projectId, table.name),
+    uniqueIndex("workspaces_path_unique").on(table.path),
+    check(
+      "workspaces_status_valid",
+      oneOf(table.status, [
+        "creating",
+        "active",
+        "dirty",
+        "ready_for_integration",
+        "integrated",
+        "failed",
+        "archived",
+      ] satisfies WorkspaceStatus[]),
+    ),
   ],
 );
 

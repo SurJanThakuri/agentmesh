@@ -30,7 +30,7 @@ Tests and type checking read package source directly, so neither needs a build f
 
 ## Tests
 
-Put tests in `packages/<name>/test/**/*.test.ts` and import the package by name, so they exercise its public API. Use real SQLite files and real Git repositories in temporary directories rather than mocks. Close every handle: Windows will not delete open files.
+Put tests in `packages/<name>/test/**/*.test.ts` and import the package by name, so they exercise its public API. Tests that combine packages go in `tests/integration`. Use real SQLite files and real Git repositories in temporary directories rather than mocks. Close every handle: Windows will not delete open files.
 
 ## Changing the database
 

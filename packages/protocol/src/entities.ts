@@ -5,6 +5,9 @@ const nameSchema = z.string().trim().min(1).max(200);
 const descriptionSchema = z.string().max(20_000);
 const pathSchema = z.string().min(1);
 const revisionSchema = z.int().positive();
+const commitSchema = z
+  .string()
+  .regex(/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/, "Must be a full Git commit ID");
 
 export const projectModeSchema = z.enum(["local", "shared"]);
 export type ProjectMode = z.infer<typeof projectModeSchema>;
@@ -134,10 +137,7 @@ export const taskSchema = z.strictObject({
   priority: prioritySchema,
   assignedAgentId: uuidSchema.optional(),
   workspaceId: uuidSchema.optional(),
-  baseCommit: z
-    .string()
-    .regex(/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/, "Must be a full Git commit ID")
-    .optional(),
+  baseCommit: commitSchema.optional(),
   revision: revisionSchema,
   createdAt: utcTimestampSchema,
   updatedAt: utcTimestampSchema,
@@ -168,3 +168,49 @@ export const taskDependencySchema = z.strictObject({
   type: z.literal("blocks"),
 });
 export type TaskDependency = z.infer<typeof taskDependencySchema>;
+
+export const workspaceStatusSchema = z.enum([
+  "creating",
+  "active",
+  "dirty",
+  "ready_for_integration",
+  "integrated",
+  "failed",
+  "archived",
+]);
+export type WorkspaceStatus = z.infer<typeof workspaceStatusSchema>;
+
+/** Used as both a directory name and the end of a branch name, so it must be safe as either. */
+const workspaceNameSchema = z
+  .string()
+  .max(64)
+  .regex(/^[a-z0-9]+(?:[-_][a-z0-9]+)*$/, "Use lowercase letters and digits separated by - or _")
+  .refine((name) => !/^(?:con|prn|aux|nul|com\d|lpt\d)$/.test(name), {
+    error: "This name is reserved on Windows",
+  });
+
+export const workspaceSchema = z.strictObject({
+  id: uuidSchema,
+  projectId: uuidSchema,
+  taskId: uuidSchema.optional(),
+  agentId: uuidSchema.optional(),
+  name: workspaceNameSchema,
+  path: pathSchema,
+  branchName: z.string().min(1),
+  baseCommit: commitSchema,
+  status: workspaceStatusSchema,
+  revision: revisionSchema,
+  createdAt: utcTimestampSchema,
+  updatedAt: utcTimestampSchema,
+});
+export type Workspace = z.infer<typeof workspaceSchema>;
+
+export const createWorkspaceInputSchema = z.strictObject({
+  projectId: uuidSchema,
+  name: workspaceNameSchema,
+  taskId: uuidSchema.optional(),
+  agentId: uuidSchema.optional(),
+  /** Branch, tag or commit to start from. Defaults to the project's default branch. */
+  baseRef: z.string().min(1).max(500).optional(),
+});
+export type CreateWorkspaceInput = z.infer<typeof createWorkspaceInputSchema>;

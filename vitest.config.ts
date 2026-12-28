@@ -9,6 +9,8 @@ export default defineConfig({
   ssr: { resolve: { conditions } },
   test: {
     environment: "node",
-    include: ["packages/*/test/**/*.test.ts"],
+    // Tests that run Git start many processes, which is slow on Windows and busy machines.
+    testTimeout: 60_000,
+    include: ["packages/*/test/**/*.test.ts", "tests/**/*.test.ts"],
   },
 });

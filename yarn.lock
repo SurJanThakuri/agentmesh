@@ -13,6 +13,14 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@agentmesh/git@workspace:packages/git":
+  version: 0.0.0-use.local
+  resolution: "@agentmesh/git@workspace:packages/git"
+  dependencies:
+    "@agentmesh/core": "workspace:^"
+  languageName: unknown
+  linkType: soft
+
 "@agentmesh/protocol@workspace:^, @agentmesh/protocol@workspace:packages/protocol":
   version: 0.0.0-use.local
   resolution: "@agentmesh/protocol@workspace:packages/protocol"

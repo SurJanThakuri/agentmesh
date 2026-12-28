@@ -3,7 +3,7 @@ import type { AgentMeshEvent } from "@agentmesh/protocol";
 import { and, asc, desc, eq, getTableColumns, gt, type InferSelectModel } from "drizzle-orm";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import { translateError } from "./errors.js";
-import { agents, events, outbox, projects, taskDependencies, tasks } from "./schema.js";
+import { agents, events, outbox, projects, taskDependencies, tasks, workspaces } from "./schema.js";
 
 export type Connection = BetterSQLite3Database;
 
@@ -40,7 +40,7 @@ export function createRepositories(connect: () => Connection): Repositories {
     });
 
   const save = (
-    table: typeof projects | typeof agents | typeof tasks,
+    table: typeof projects | typeof agents | typeof tasks | typeof workspaces,
     entity: { id: string; revision: number },
   ) =>
     query((db) => {
@@ -137,6 +137,27 @@ export function createRepositories(connect: () => Connection): Repositories {
         query((db) => void db.insert(taskDependencies).values(dependency).run()),
       delete: (id) =>
         query((db) => void db.delete(taskDependencies).where(eq(taskDependencies.id, id)).run()),
+    },
+
+    workspaces: {
+      get: (id) =>
+        query((db) => {
+          const row = db.select().from(workspaces).where(eq(workspaces.id, id)).get();
+          return row && fromRow(row);
+        }),
+      list: (projectId) =>
+        query((db) =>
+          db
+            .select()
+            .from(workspaces)
+            .where(eq(workspaces.projectId, projectId))
+            .orderBy(asc(workspaces.name))
+            .all()
+            .map(fromRow),
+        ),
+      insert: (workspace) => query((db) => void db.insert(workspaces).values(workspace).run()),
+      update: (workspace) => save(workspaces, workspace),
+      delete: (id) => query((db) => void db.delete(workspaces).where(eq(workspaces.id, id)).run()),
     },
 
     events: {

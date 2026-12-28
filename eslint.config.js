@@ -41,6 +41,10 @@ export default defineConfig(
     languageOptions: {
       parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
     },
+    rules: {
+      // Allow `const { unwanted, ...rest } = value` as a way to omit a property.
+      "@typescript-eslint/no-unused-vars": ["error", { ignoreRestSiblings: true }],
+    },
   },
   boundary(
     "protocol",
@@ -57,5 +61,6 @@ export default defineConfig(
     ["@agentmesh/*", "!@agentmesh/core", "!@agentmesh/protocol"],
     "storage may depend only on core and protocol.",
   ),
+  boundary("git", ["@agentmesh/*", "!@agentmesh/core"], "git may depend only on core."),
   prettier,
 );

@@ -7,6 +7,8 @@ import {
   updateAgentInputSchema,
   updateProjectInputSchema,
   updateTaskInputSchema,
+  workspaceSchema,
+  workspaceStatusSchema,
 } from "./entities.js";
 import { utcTimestampSchema, uuidSchema } from "./primitives.js";
 
@@ -48,5 +50,16 @@ export const agentMeshEventSchema = z.discriminatedUnion("type", [
   ),
   event("task.dependency_added", z.strictObject({ dependency: taskDependencySchema })),
   event("task.dependency_removed", z.strictObject({ dependency: taskDependencySchema })),
+  event("workspace.created", z.strictObject({ workspace: workspaceSchema.omit({ path: true }) })),
+  event(
+    "workspace.changed",
+    z.strictObject({
+      workspaceId: uuidSchema,
+      revision,
+      changes: z.strictObject({ status: workspaceStatusSchema }),
+    }),
+  ),
+  event("workspace.archived", z.strictObject({ workspaceId: uuidSchema, revision })),
+  event("workspace.removed", z.strictObject({ workspaceId: uuidSchema })),
 ]);
 export type AgentMeshEvent = z.infer<typeof agentMeshEventSchema>;
