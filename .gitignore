@@ -1,0 +1,27 @@
+# Dependencies (Yarn 4, node-modules linker)
+node_modules/
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/sdks
+!.yarn/versions
+.pnp.*
+
+# Build and test output
+dist/
+coverage/
+*.tsbuildinfo
+.eslintcache
+
+# Local AgentMesh runtime state (database, workspaces)
+.agentmesh/
+
+# Environment, logs, OS and editor files
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+Thumbs.db
+.idea/

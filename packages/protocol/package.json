@@ -1,0 +1,27 @@
+{
+  "name": "@agentmesh/protocol",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Shared AgentMesh schemas and contracts",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "@agentmesh/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}

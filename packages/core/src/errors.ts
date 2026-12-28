@@ -1,0 +1,15 @@
+/**
+ * Base class for every expected AgentMesh failure.
+ *
+ * `code` is the stable, machine-readable contract; `message` is for people and may change.
+ * Each package narrows `TCode` to its own union of codes.
+ */
+export class AgentMeshError<TCode extends string = string> extends Error {
+  readonly code: TCode;
+
+  constructor(code: TCode, message: string, options?: ErrorOptions) {
+    super(message, options);
+    this.name = new.target.name;
+    this.code = code;
+  }
+}

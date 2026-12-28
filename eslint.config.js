@@ -1,0 +1,61 @@
+import js from "@eslint/js";
+import prettier from "eslint-config-prettier";
+import { defineConfig, globalIgnores } from "eslint/config";
+import tseslint from "typescript-eslint";
+
+/** Infrastructure and interface libraries that must never reach the domain (spec section 4). */
+const infrastructure = [
+  "better-sqlite3",
+  "drizzle-orm",
+  "drizzle-orm/*",
+  "pg",
+  "commander",
+  "fastify",
+  "@modelcontextprotocol/*",
+  "child_process",
+  "node:child_process",
+  "fs",
+  "fs/*",
+  "node:fs",
+  "node:fs/*",
+];
+
+/**
+ * @param {string} name package directory
+ * @param {string[]} group forbidden import patterns
+ * @param {string} message
+ */
+const boundary = (name, group, message) => ({
+  files: [`packages/${name}/src/**/*.ts`],
+  rules: {
+    "@typescript-eslint/no-restricted-imports": ["error", { patterns: [{ group, message }] }],
+  },
+});
+
+export default defineConfig(
+  globalIgnores(["**/dist/", "**/coverage/", ".yarn/"]),
+  js.configs.recommended,
+  {
+    files: ["**/*.ts"],
+    extends: [tseslint.configs.strictTypeChecked, tseslint.configs.stylisticTypeChecked],
+    languageOptions: {
+      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+    },
+  },
+  boundary(
+    "protocol",
+    [...infrastructure, "@agentmesh/*"],
+    "protocol is the leaf package: it may depend only on zod.",
+  ),
+  boundary(
+    "core",
+    [...infrastructure, "@agentmesh/*", "!@agentmesh/protocol"],
+    "core must stay independent of infrastructure: define a port and inject it.",
+  ),
+  boundary(
+    "storage",
+    ["@agentmesh/*", "!@agentmesh/core", "!@agentmesh/protocol"],
+    "storage may depend only on core and protocol.",
+  ),
+  prettier,
+);
