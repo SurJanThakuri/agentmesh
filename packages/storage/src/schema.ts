@@ -3,6 +3,10 @@ import type {
   AgentMeshEvent,
   AgentStatus,
   AssignmentStatus,
+  ConflictSeverity,
+  ConflictStatus,
+  ConflictType,
+  OwnershipType,
   ProjectMode,
   TaskStatus,
   WorkspaceStatus,
@@ -208,6 +212,82 @@ export const workspaces = sqliteTable(
         "failed",
         "archived",
       ] satisfies WorkspaceStatus[]),
+    ),
+  ],
+);
+
+export const fileOwnerships = sqliteTable(
+  "file_ownerships",
+  {
+    id: text().primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id),
+    taskId: text("task_id")
+      .notNull()
+      .references(() => tasks.id),
+    agentId: text("agent_id").references(() => agents.id),
+    pathPattern: text("path_pattern").notNull(),
+    ownershipType: text("ownership_type").$type<OwnershipType>().notNull(),
+    createdAt: text("created_at").notNull(),
+    expiresAt: text("expires_at"),
+  },
+  (table) => [
+    index("file_ownerships_project").on(table.projectId),
+    index("file_ownerships_task").on(table.taskId),
+    check(
+      "file_ownerships_type_valid",
+      oneOf(table.ownershipType, ["exclusive", "shared", "advisory"] satisfies OwnershipType[]),
+    ),
+  ],
+);
+
+export const conflicts = sqliteTable(
+  "conflicts",
+  {
+    id: text().primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id),
+    key: text().notNull(),
+    type: text().$type<ConflictType>().notNull(),
+    severity: text().$type<ConflictSeverity>().notNull(),
+    // History outlives tasks and workspaces, so these are not foreign keys.
+    affectedTasks: text("affected_tasks", { mode: "json" }).$type<string[]>().notNull(),
+    affectedWorkspaces: text("affected_workspaces", { mode: "json" }).$type<string[]>().notNull(),
+    affectedFiles: text("affected_files", { mode: "json" }).$type<string[]>().notNull(),
+    description: text().notNull(),
+    status: text().$type<ConflictStatus>().notNull(),
+    revision: integer().notNull(),
+    createdAt: text("created_at").notNull(),
+    resolvedAt: text("resolved_at"),
+  },
+  (table) => [
+    uniqueIndex("conflicts_one_unresolved_per_key")
+      .on(table.projectId, table.key)
+      .where(sql`status <> 'resolved'`),
+    index("conflicts_project_status").on(table.projectId, table.status),
+    check(
+      "conflicts_type_valid",
+      oneOf(table.type, [
+        "file_overlap",
+        "merge_conflict",
+        "ownership_overlap",
+        "dependency_conflict",
+        "stale_base",
+      ] satisfies ConflictType[]),
+    ),
+    check(
+      "conflicts_severity_valid",
+      oneOf(table.severity, ["low", "medium", "high"] satisfies ConflictSeverity[]),
+    ),
+    check(
+      "conflicts_status_valid",
+      oneOf(table.status, ["open", "resolved", "ignored"] satisfies ConflictStatus[]),
+    ),
+    check(
+      "conflicts_resolved_at_matches_status",
+      sql`(${table.status} = 'resolved') = (${table.resolvedAt} IS NOT NULL)`,
     ),
   ],
 );

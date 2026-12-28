@@ -2,6 +2,9 @@ import type {
   Agent,
   AgentMeshEvent,
   Assignment,
+  Conflict,
+  ConflictStatus,
+  FileOwnership,
   Project,
   Task,
   TaskDependency,
@@ -46,6 +49,20 @@ export interface WorkspaceReader {
   list(projectId: Uuid): Promise<Workspace[]>;
 }
 
+export interface OwnershipReader {
+  get(id: Uuid): Promise<FileOwnership | undefined>;
+  /** Oldest first. */
+  list(projectId: Uuid): Promise<FileOwnership[]>;
+}
+
+export interface ConflictReader {
+  get(id: Uuid): Promise<Conflict | undefined>;
+  /** Newest first. */
+  list(projectId: Uuid, filter?: { status?: ConflictStatus }): Promise<Conflict[]>;
+  /** Open and ignored conflicts. At most one exists for each key. */
+  listUnresolved(projectId: Uuid): Promise<Conflict[]>;
+}
+
 /** Inserting a duplicate fails with `ALREADY_EXISTS`. */
 interface Inserter<T> {
   insert(entity: T): Promise<void>;
@@ -62,7 +79,7 @@ interface Updater<T> {
 export interface ProjectRepository extends ProjectReader, Inserter<Project>, Updater<Project> {}
 export interface AgentRepository extends AgentReader, Inserter<Agent>, Updater<Agent> {}
 export interface TaskRepository extends TaskReader, Inserter<Task>, Updater<Task> {
-  /** Also deletes the task's own dependencies and assignment history. */
+  /** Also deletes the task's own dependencies, assignment history and file ownership. */
   delete(id: Uuid): Promise<void>;
 }
 /** Inserting a second active assignment for a task fails with `ALREADY_EXISTS`. */
@@ -76,6 +93,11 @@ export interface WorkspaceRepository
   extends WorkspaceReader, Inserter<Workspace>, Updater<Workspace> {
   delete(id: Uuid): Promise<void>;
 }
+
+export interface OwnershipRepository extends OwnershipReader, Inserter<FileOwnership> {
+  delete(id: Uuid): Promise<void>;
+}
+export interface ConflictRepository extends ConflictReader, Inserter<Conflict>, Updater<Conflict> {}
 
 export interface RecordedEvent {
   /** Position in the local log. This, not a timestamp, defines the order of events. */
@@ -115,6 +137,8 @@ export interface ReadRepositories {
   assignments: AssignmentReader;
   dependencies: TaskDependencyReader;
   workspaces: WorkspaceReader;
+  ownerships: OwnershipReader;
+  conflicts: ConflictReader;
   events: EventReader;
   outbox: OutboxReader;
 }
@@ -126,6 +150,8 @@ export interface Repositories extends ReadRepositories {
   assignments: AssignmentRepository;
   dependencies: TaskDependencyRepository;
   workspaces: WorkspaceRepository;
+  ownerships: OwnershipRepository;
+  conflicts: ConflictRepository;
   events: EventLog;
   outbox: Outbox;
 }

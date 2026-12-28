@@ -1,6 +1,5 @@
 import {
   reasonSchema,
-  type Agent,
   type Assignment,
   type AssignmentStatus,
   type Project,
@@ -14,6 +13,7 @@ import { DomainError } from "../errors.js";
 import type { Repositories } from "../repositories.js";
 import {
   found,
+  loadAgent,
   loadTask,
   parse,
   record,
@@ -316,18 +316,6 @@ function statusChanged(before: Task, after: Task, reason?: string): EventBody {
       ...(reason !== undefined && { reason }),
     },
   };
-}
-
-async function loadAgent(
-  { agents }: Repositories,
-  project: Project,
-  agentId: Uuid,
-): Promise<Agent> {
-  const agent = found(await agents.get(agentId), "Agent", agentId);
-  if (agent.projectId !== project.id) {
-    throw new DomainError("VALIDATION_FAILED", "The agent must belong to the task's project");
-  }
-  return agent;
 }
 
 async function assertPrerequisitesMet({ repositories, task }: Operation): Promise<void> {

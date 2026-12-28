@@ -1,4 +1,10 @@
 export { AgentService } from "./application/agent-service.js";
+export { ConflictService } from "./application/conflict-service.js";
+export type {
+  ConflictReport,
+  ConflictServiceDependencies,
+} from "./application/conflict-service.js";
+export { OwnershipService } from "./application/ownership-service.js";
 export { ProjectService } from "./application/project-service.js";
 export type {
   OperationContext,
@@ -16,7 +22,10 @@ export type {
   WorkspaceServiceDependencies,
   WorkspaceSettings,
 } from "./application/workspace-service.js";
+export { touchedPaths } from "./domain/conflicts.js";
+export type { WorkspaceEvidence } from "./domain/conflicts.js";
 export { findDependencyCycle } from "./domain/dependency-graph.js";
+export { matchesPath, patternsOverlap } from "./domain/path-pattern.js";
 export { planTasks } from "./domain/readiness.js";
 export type { PlannedTask } from "./domain/readiness.js";
 export { canTransitionTask, transitionTask } from "./domain/task.js";

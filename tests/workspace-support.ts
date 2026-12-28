@@ -1,6 +1,9 @@
 import { join } from "node:path";
 import {
   AgentService,
+  ConflictService,
+  OwnershipService,
+  TaskWorkflowService,
   ProjectService,
   randomIdGenerator,
   systemClock,
@@ -8,9 +11,10 @@ import {
   WorkspaceService,
   type GitWorktrees,
 } from "@agentmesh/core";
+import type { ConflictReport } from "@agentmesh/core";
 import { openStorage } from "@agentmesh/storage";
 import { onTestFinished } from "vitest";
-import { cli, createRepository, temporaryDirectory } from "./support.js";
+import { cli, commitAll, createRepository, temporaryDirectory, write } from "./support.js";
 
 /** Real storage, Git and services for one project. Overrides replace single Git operations. */
 export async function setup(gitOverrides: Partial<GitWorktrees> = {}) {
@@ -43,6 +47,9 @@ export async function setup(gitOverrides: Partial<GitWorktrees> = {}) {
     tasks: new TaskService(dependencies),
     agents: new AgentService(dependencies),
     workspaces: new WorkspaceService(dependencies),
+    workflow: new TaskWorkflowService(dependencies),
+    ownership: new OwnershipService(dependencies),
+    conflicts: new ConflictService(dependencies),
     advanceClock: (ms: number) => {
       offsetMs += ms;
     },
@@ -53,4 +60,24 @@ export async function setup(gitOverrides: Partial<GitWorktrees> = {}) {
       return recorded.map(({ event }) => event.type);
     },
   };
+}
+
+/** What a report found, in a form that is easy to compare. */
+export const summary = ({ conflicts }: ConflictReport) =>
+  conflicts.map(({ conflict }) => [conflict.type, conflict.severity, conflict.affectedFiles]);
+
+/** The template's readme with its first and last lines replaced, so that edits can be apart. */
+export const readme = (first: string, last: string) => `${first}\ntwo\nthree\nfour\n${last}\n`;
+
+/** Two workspaces, and shortcuts to change them and detect conflicts. */
+export async function setupPair() {
+  const context = await setup();
+  const { projectId, workspaces } = context;
+  const one = await workspaces.create({ projectId, name: "one" });
+  const two = await workspaces.create({ projectId, name: "two" });
+  const commit = (path: string, file: string, content: string) => {
+    write(path, file, content);
+    return commitAll(path, `Change ${file}`);
+  };
+  return { ...context, one, two, commit, detect: () => context.conflicts.detect(projectId) };
 }

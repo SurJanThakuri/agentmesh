@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { pathPatternSchema } from "./path-pattern.js";
 import { utcTimestampSchema, uuidSchema } from "./primitives.js";
 
 const nameSchema = z.string().trim().min(1).max(200);
@@ -235,3 +236,62 @@ export const assignmentSchema = z.strictObject({
 export type Assignment = z.infer<typeof assignmentSchema>;
 
 export const reasonSchema = z.string().trim().min(1).max(2_000);
+
+export const ownershipTypeSchema = z.enum(["exclusive", "shared", "advisory"]);
+export type OwnershipType = z.infer<typeof ownershipTypeSchema>;
+
+/** A task's declared interest in some files. It informs; it never locks or blocks anything. */
+export const fileOwnershipSchema = z.strictObject({
+  id: uuidSchema,
+  projectId: uuidSchema,
+  taskId: uuidSchema,
+  agentId: uuidSchema.optional(),
+  pathPattern: pathPatternSchema,
+  ownershipType: ownershipTypeSchema,
+  createdAt: utcTimestampSchema,
+  expiresAt: utcTimestampSchema.optional(),
+});
+export type FileOwnership = z.infer<typeof fileOwnershipSchema>;
+
+export const registerOwnershipInputSchema = z.strictObject({
+  taskId: uuidSchema,
+  agentId: uuidSchema.optional(),
+  pathPattern: pathPatternSchema,
+  ownershipType: ownershipTypeSchema,
+  expiresAt: utcTimestampSchema.optional(),
+});
+export type RegisterOwnershipInput = z.input<typeof registerOwnershipInputSchema>;
+
+export const conflictTypeSchema = z.enum([
+  "file_overlap",
+  "merge_conflict",
+  "ownership_overlap",
+  "dependency_conflict",
+  "stale_base",
+]);
+export type ConflictType = z.infer<typeof conflictTypeSchema>;
+
+export const conflictSeveritySchema = z.enum(["low", "medium", "high"]);
+export type ConflictSeverity = z.infer<typeof conflictSeveritySchema>;
+
+export const conflictStatusSchema = z.enum(["open", "resolved", "ignored"]);
+export type ConflictStatus = z.infer<typeof conflictStatusSchema>;
+
+export const conflictSchema = z.strictObject({
+  id: uuidSchema,
+  projectId: uuidSchema,
+  /** Identifies the same problem in later detections. */
+  key: z.string().min(1),
+  type: conflictTypeSchema,
+  severity: conflictSeveritySchema,
+  affectedTasks: z.array(uuidSchema),
+  affectedWorkspaces: z.array(uuidSchema),
+  /** Paths, or for `ownership_overlap` the declared patterns. */
+  affectedFiles: z.array(z.string()),
+  description: z.string().min(1),
+  status: conflictStatusSchema,
+  revision: revisionSchema,
+  createdAt: utcTimestampSchema,
+  resolvedAt: utcTimestampSchema.optional(),
+});
+export type Conflict = z.infer<typeof conflictSchema>;

@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   AgentService,
+  OwnershipService,
   ProjectService,
   randomIdGenerator,
   systemClock,
@@ -45,6 +46,7 @@ export function createServices(unitOfWork: UnitOfWork, clock: Clock = systemCloc
     projects: new ProjectService(dependencies),
     agents: new AgentService(dependencies),
     tasks: new TaskService(dependencies),
+    ownership: new OwnershipService(dependencies),
     workflow: new TaskWorkflowService({ ...dependencies, leaseDurationMs: LEASE_MS }),
   };
 }

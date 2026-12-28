@@ -24,7 +24,9 @@ describe("openStorage", () => {
     expect(strict.sort()).toEqual([
       "agents",
       "assignments",
+      "conflicts",
       "events",
+      "file_ownerships",
       "outbox",
       "projects",
       "task_dependencies",

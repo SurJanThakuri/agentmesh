@@ -1,6 +1,6 @@
 import { DomainError, type RecordedEvent, type Repositories } from "@agentmesh/core";
 import type { AgentMeshEvent } from "@agentmesh/protocol";
-import { and, asc, desc, eq, getTableColumns, gt, type InferSelectModel } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, gt, ne, type InferSelectModel } from "drizzle-orm";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import { translateError } from "./errors.js";
 import {
@@ -12,6 +12,8 @@ import {
   taskDependencies,
   tasks,
   workspaces,
+  conflicts,
+  fileOwnerships,
 } from "./schema.js";
 
 export type Connection = BetterSQLite3Database;
@@ -49,7 +51,13 @@ export function createRepositories(connect: () => Connection): Repositories {
     });
 
   const save = (
-    table: typeof projects | typeof agents | typeof tasks | typeof workspaces | typeof assignments,
+    table:
+      | typeof projects
+      | typeof agents
+      | typeof tasks
+      | typeof workspaces
+      | typeof assignments
+      | typeof conflicts,
     entity: { id: string; revision: number },
   ) =>
     query((db) => {
@@ -144,6 +152,7 @@ export function createRepositories(connect: () => Connection): Repositories {
         query((db) => {
           db.delete(taskDependencies).where(eq(taskDependencies.taskId, id)).run();
           db.delete(assignments).where(eq(assignments.taskId, id)).run();
+          db.delete(fileOwnerships).where(eq(fileOwnerships.taskId, id)).run();
           db.delete(tasks).where(eq(tasks.id, id)).run();
         }),
     },
@@ -208,6 +217,61 @@ export function createRepositories(connect: () => Connection): Repositories {
       insert: (workspace) => query((db) => void db.insert(workspaces).values(workspace).run()),
       update: (workspace) => save(workspaces, workspace),
       delete: (id) => query((db) => void db.delete(workspaces).where(eq(workspaces.id, id)).run()),
+    },
+
+    ownerships: {
+      get: (id) =>
+        query((db) => {
+          const row = db.select().from(fileOwnerships).where(eq(fileOwnerships.id, id)).get();
+          return row && fromRow(row);
+        }),
+      list: (projectId) =>
+        query((db) =>
+          db
+            .select()
+            .from(fileOwnerships)
+            .where(eq(fileOwnerships.projectId, projectId))
+            .orderBy(asc(fileOwnerships.createdAt), asc(fileOwnerships.id))
+            .all()
+            .map(fromRow),
+        ),
+      insert: (ownership) => query((db) => void db.insert(fileOwnerships).values(ownership).run()),
+      delete: (id) =>
+        query((db) => void db.delete(fileOwnerships).where(eq(fileOwnerships.id, id)).run()),
+    },
+
+    conflicts: {
+      get: (id) =>
+        query((db) => {
+          const row = db.select().from(conflicts).where(eq(conflicts.id, id)).get();
+          return row && fromRow(row);
+        }),
+      list: (projectId, filter = {}) =>
+        query((db) =>
+          db
+            .select()
+            .from(conflicts)
+            .where(
+              and(
+                eq(conflicts.projectId, projectId),
+                filter.status === undefined ? undefined : eq(conflicts.status, filter.status),
+              ),
+            )
+            .orderBy(desc(conflicts.createdAt), asc(conflicts.id))
+            .all()
+            .map(fromRow),
+        ),
+      listUnresolved: (projectId) =>
+        query((db) =>
+          db
+            .select()
+            .from(conflicts)
+            .where(and(eq(conflicts.projectId, projectId), ne(conflicts.status, "resolved")))
+            .all()
+            .map(fromRow),
+        ),
+      insert: (conflict) => query((db) => void db.insert(conflicts).values(conflict).run()),
+      update: (conflict) => save(conflicts, conflict),
     },
 
     events: {

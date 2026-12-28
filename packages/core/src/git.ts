@@ -36,6 +36,22 @@ export interface WorktreeInspection {
   headUnreachable: boolean;
 }
 
+export interface TargetComparison {
+  /** The commit where the two histories split. */
+  mergeBase: string;
+  /** Commits on the target that `head` does not have. */
+  commitsBehind: number;
+  /** Paths changed on the target since `mergeBase`, counting both names of a renamed file. */
+  targetChangedPaths: string[];
+}
+
+export interface SimulatedMerge {
+  /** Empty if Git can merge the commits. */
+  conflictingFiles: string[];
+  /** The tree that the merge would produce. */
+  tree: string;
+}
+
 /**
  * Git operations that workspaces need. `repositoryRoot` is the project's main working tree.
  * Every operation runs outside database transactions.
@@ -47,6 +63,24 @@ export interface GitWorktrees {
   /** Whether every commit on `branch` is also on `target`. */
   isMerged(repositoryRoot: string, branch: string, target: string): Promise<boolean>;
   deleteBranch(repositoryRoot: string, branch: string): Promise<void>;
+
+  isAncestor(repositoryRoot: string, ancestor: string, descendant: string): Promise<boolean>;
+  /** Compares a commit with the target branch's commit. */
+  compareWithTarget(
+    repositoryRoot: string,
+    head: string,
+    target: string,
+  ): Promise<TargetComparison>;
+  /**
+   * Merges two commits, given by full ID, without touching any branch, index or working file. Git may store
+   * unreferenced objects, which it later cleans up itself.
+   */
+  simulateMerge(repositoryRoot: string, ours: string, theirs: string): Promise<SimulatedMerge>;
+  /**
+   * Whether merging `other` into `head` would change nothing. Unlike `isAncestor`, this is also
+   * true when the same changes arrived by a squash merge or a rebase.
+   */
+  containsChanges(repositoryRoot: string, head: string, other: string): Promise<boolean>;
 
   /**
    * Prepares `directory` inside the repository and returns the absolute path for a new worktree

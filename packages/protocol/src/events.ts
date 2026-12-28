@@ -2,6 +2,8 @@ import { z } from "zod";
 import {
   agentSchema,
   assignmentSchema,
+  conflictSchema,
+  fileOwnershipSchema,
   projectModeSchema,
   reasonSchema,
   taskDependencySchema,
@@ -87,5 +89,11 @@ export const agentMeshEventSchema = z.discriminatedUnion("type", [
   ),
   event("workspace.archived", z.strictObject({ workspaceId: uuidSchema, revision })),
   event("workspace.removed", z.strictObject({ workspaceId: uuidSchema })),
+  event("ownership.registered", z.strictObject({ ownership: fileOwnershipSchema })),
+  event("ownership.removed", z.strictObject({ ownershipId: uuidSchema })),
+  // Recorded again if the severity or the affected files change.
+  event("conflict.detected", z.strictObject({ conflict: conflictSchema })),
+  event("conflict.resolved", z.strictObject({ conflictId: uuidSchema, revision })),
+  event("conflict.ignored", z.strictObject({ conflictId: uuidSchema, revision })),
 ]);
 export type AgentMeshEvent = z.infer<typeof agentMeshEventSchema>;

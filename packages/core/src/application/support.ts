@@ -1,5 +1,6 @@
 import {
   agentMeshEventSchema,
+  type Agent,
   type AgentMeshEvent,
   type Project,
   type Task,
@@ -117,4 +118,16 @@ export async function loadTask(
 ): Promise<{ task: Task; project: Project }> {
   const task = found(await tasks.get(id), "Task", id);
   return { task, project: found(await projects.get(task.projectId), "Project", task.projectId) };
+}
+
+export async function loadAgent(
+  { agents }: ReadRepositories,
+  project: Project,
+  agentId: Uuid,
+): Promise<Agent> {
+  const agent = found(await agents.get(agentId), "Agent", agentId);
+  if (agent.projectId !== project.id) {
+    throw new DomainError("VALIDATION_FAILED", "The agent must belong to the same project");
+  }
+  return agent;
 }

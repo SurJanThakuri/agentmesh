@@ -2,7 +2,15 @@ import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { rename, rm } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import type { ChangedFile, GitWorktrees, Worktree, WorktreeInspection } from "@agentmesh/core";
+import {
+  touchedPaths,
+  type ChangedFile,
+  type GitWorktrees,
+  type SimulatedMerge,
+  type TargetComparison,
+  type Worktree,
+  type WorktreeInspection,
+} from "@agentmesh/core";
 import { GitError } from "./errors.js";
 import { parseDiff, parseStatus, parseWorktreeList } from "./parse.js";
 import { isInside, prepareWorktreePath, realPath, samePath } from "./paths.js";
@@ -11,10 +19,12 @@ import { runGit } from "./run-git.js";
 /** Checking out or deleting a large repository can be slow. */
 const WORKTREE_TIMEOUT_MS = 10 * 60_000;
 
+const DIFF = ["diff", "--raw", "--numstat", "-z", "-M", "--no-ext-diff"];
+
 /** Git writes this lock while it creates a worktree and removes it when finished. */
 const INITIALIZING = "initializing";
 
-/** Implements worktree operations with the installed Git, version 2.36 or newer. */
+/** Implements worktree operations with the installed Git, version 2.38 or newer. */
 export class GitCli implements GitWorktrees {
   async resolveCommit(repositoryRoot: string, ref: string): Promise<string> {
     const { exitCode, stdout } = await runGit(
@@ -41,12 +51,72 @@ export class GitCli implements GitWorktrees {
       this.resolveCommit(repositoryRoot, `refs/heads/${branch}`),
       this.resolveCommit(repositoryRoot, target),
     ]);
+    return this.isAncestor(repositoryRoot, branchCommit, targetCommit);
+  }
+
+  async isAncestor(repositoryRoot: string, ancestor: string, descendant: string): Promise<boolean> {
     const { exitCode } = await runGit(
       repositoryRoot,
-      ["merge-base", "--is-ancestor", branchCommit, targetCommit],
+      ["merge-base", "--is-ancestor", ancestor, descendant],
       { expectedExitCodes: [0, 1] },
     );
     return exitCode === 0;
+  }
+
+  async compareWithTarget(
+    repositoryRoot: string,
+    head: string,
+    target: string,
+  ): Promise<TargetComparison> {
+    const { stdout } = await runGit(repositoryRoot, ["merge-base", head, target], {
+      expectedExitCodes: [0, 1],
+    });
+    const mergeBase = stdout.trim();
+    if (mergeBase === "") {
+      throw new GitError("GIT_NO_COMMON_HISTORY", `${head} and ${target} have no common history`);
+    }
+    const [diff, count] = await Promise.all([
+      runGit(repositoryRoot, [...DIFF, mergeBase, target, "--"]),
+      runGit(repositoryRoot, ["rev-list", "--count", `${head}..${target}`]),
+    ]);
+    return {
+      mergeBase,
+      commitsBehind: Number(count.stdout),
+      targetChangedPaths: touchedPaths({ changedFiles: parseDiff(diff.stdout) }),
+    };
+  }
+
+  async simulateMerge(
+    repositoryRoot: string,
+    ours: string,
+    theirs: string,
+  ): Promise<SimulatedMerge> {
+    if (![ours, theirs].every((commit) => /^[0-9a-f]{40,64}$/.test(commit))) {
+      throw new GitError("GIT_REF_NOT_FOUND", "Only full commit IDs can be merged");
+    }
+    const { stdout } = await runGit(
+      repositoryRoot,
+      ["merge-tree", "--write-tree", "--name-only", "-z", "--no-messages", ours, theirs],
+      { expectedExitCodes: [0, 1] },
+    );
+    const [tree = "", ...files] = stdout.split("\0").filter((item) => item !== "");
+    // Git also exits with 1 for a commit it does not know, which must not look like a conflict.
+    if (!/^[0-9a-f]{40,64}$/.test(tree)) {
+      throw new GitError("GIT_COMMAND_FAILED", `Git could not merge ${ours} and ${theirs}`);
+    }
+    // When a file collides with a directory, Git lists it as `path~commit`. Report the real path.
+    const suffix = new RegExp(`~(?:${ours}|${theirs})(?:_\\d+)?$`);
+    const paths = files.map((file) => file.replace(suffix, ""));
+    return { tree, conflictingFiles: [...new Set(paths)].sort() };
+  }
+
+  async containsChanges(repositoryRoot: string, head: string, other: string): Promise<boolean> {
+    if (await this.isAncestor(repositoryRoot, other, head)) return true;
+    const [{ tree, conflictingFiles }, current] = await Promise.all([
+      this.simulateMerge(repositoryRoot, head, other),
+      runGit(repositoryRoot, ["rev-parse", "--verify", `${head}^{tree}`]),
+    ]);
+    return conflictingFiles.length === 0 && current.stdout.trim() === tree;
   }
 
   async deleteBranch(repositoryRoot: string, branch: string): Promise<void> {
@@ -96,7 +166,7 @@ export class GitCli implements GitWorktrees {
         "--untracked-files=all",
         "--ignored=matching",
       ]),
-      runGit(path, ["diff", "--raw", "--numstat", "-z", "-M", "--no-ext-diff", base, "--"]),
+      runGit(path, [...DIFF, base, "--"]),
       runGit(path, ["rev-list", "--count", `${base}..HEAD`]),
     ]);
     const { head, branch, changed, untracked, ignored } = parseStatus(statusOutput.stdout);

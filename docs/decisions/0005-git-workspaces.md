@@ -4,7 +4,7 @@
 
 ## Decisions
 
-- **`core` defines the Git operations it needs; `packages/git` implements them** with the installed Git (2.36 or newer). `WorkspaceService` combines Git and storage, and knows neither directly.
+- **`core` defines the Git operations it needs; `packages/git` implements them** with the installed Git (2.36 or newer; 2.38 since M4). `WorkspaceService` combines Git and storage, and knows neither directly.
 - **Intent is saved before Git runs.** A workspace is stored as `creating`, then becomes `active` or `failed`. `reconcile` corrects any record that no longer matches the disk. It leaves `creating` records alone for 15 minutes, which is longer than Git may run, and never deletes anything.
 - **Worktrees must be inside the repository**, by default in `.agentmesh/workspaces`. That directory gets its own `.gitignore`, so the main working tree never picks the worktrees up.
 - **Archiving and removing are different.** Archiving only changes the record. Removing deletes the directory and the record, and keeps the branch unless asked. A branch with unmerged commits is never deleted.
