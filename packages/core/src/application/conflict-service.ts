@@ -1,4 +1,4 @@
-import type { Conflict, ConflictStatus, Project, Uuid, Workspace } from "@agentmesh/protocol";
+import type { Conflict, ConflictStatus, Project, Uuid, Workspace } from "@agentmesh-dev/protocol";
 import {
   dependentPairs,
   findFileOverlap,

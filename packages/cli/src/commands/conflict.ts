@@ -1,4 +1,4 @@
-import type { Conflict, ConflictStatus, OwnershipType } from "@agentmesh/sdk";
+import type { Conflict, ConflictStatus, OwnershipType } from "@agentmesh-dev/sdk";
 import { Option } from "commander";
 import { pick, pickAgent, pickTask, type App } from "../app.js";
 import { list, short } from "../output.js";

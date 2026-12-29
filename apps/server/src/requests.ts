@@ -10,14 +10,14 @@ import {
   TaskWorkflowService,
   type Repositories,
   type UnitOfWork,
-} from "@agentmesh/core";
+} from "@agentmesh-dev/core";
 import {
   uuidSchema,
   type ProjectRole,
   type SharedProject,
   type SyncOperation,
   type Uuid,
-} from "@agentmesh/protocol";
+} from "@agentmesh-dev/protocol";
 import { and, eq } from "drizzle-orm";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";

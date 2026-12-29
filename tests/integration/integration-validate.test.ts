@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { describeIntegration } from "@agentmesh/core";
+import { describeIntegration } from "@agentmesh-dev/core";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { cli, git, withCode } from "../support.js";
 import { setupPair } from "../workspace-support.js";

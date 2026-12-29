@@ -2,7 +2,7 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import BetterSqlite3 from "better-sqlite3";
 import { describe, expect, it, onTestFinished } from "vitest";
-import { openStorage } from "@agentmesh/storage";
+import { openStorage } from "@agentmesh-dev/storage";
 import { localProject, missingId, setup, temporaryDatabase, withCode } from "./support.js";
 
 function inspect(path: string) {

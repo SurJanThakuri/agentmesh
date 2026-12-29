@@ -22,7 +22,7 @@ To make a backup at any other time, stop all `agentmesh` programs and copy the s
 
 ```sh
 pg_dump --format=custom --file=agentmesh.dump "$AGENTMESH_DATABASE_URL"   # stop the server first
-node apps/server/dist/main.js migrate
+agentmesh-server migrate
 ```
 
 All tables are upgraded in one step, or not at all. To go back, restore the dump into an empty database with `pg_restore`, and start the older version. Machines that synchronized in between then know changes that the server does not, so avoid going back once people have continued working.

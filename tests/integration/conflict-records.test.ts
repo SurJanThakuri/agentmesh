@@ -1,5 +1,5 @@
 import { rmSync } from "node:fs";
-import type { ConflictReport } from "@agentmesh/core";
+import type { ConflictReport } from "@agentmesh-dev/core";
 import { describe, expect, it } from "vitest";
 import { commitAll, git, withCode, write } from "../support.js";
 import { readme, setup, setupPair, summary } from "../workspace-support.js";

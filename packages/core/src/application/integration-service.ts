@@ -11,7 +11,7 @@ import {
   type TaskDependency,
   type Uuid,
   type Workspace,
-} from "@agentmesh/protocol";
+} from "@agentmesh-dev/protocol";
 import type { CheckRunner } from "../checks.js";
 import { assertIntegrationTransition } from "../domain/integration.js";
 import { planTasks } from "../domain/readiness.js";

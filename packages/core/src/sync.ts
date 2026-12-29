@@ -6,7 +6,7 @@ import type {
   SyncState,
   UtcTimestamp,
   Uuid,
-} from "@agentmesh/protocol";
+} from "@agentmesh-dev/protocol";
 import type { ReadRepositories, Repositories, UnitOfWork } from "./repositories.js";
 
 /** Reaches the shared project on its server. IDs of the project itself are the local ones. */

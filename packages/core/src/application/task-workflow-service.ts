@@ -6,7 +6,7 @@ import {
   type Task,
   type UtcTimestamp,
   type Uuid,
-} from "@agentmesh/protocol";
+} from "@agentmesh-dev/protocol";
 import { planTasks, unmetPrerequisites, type PlannedTask } from "../domain/readiness.js";
 import { transitionTask, type TaskTransition } from "../domain/task.js";
 import { DomainError } from "../errors.js";

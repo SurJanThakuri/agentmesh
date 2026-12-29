@@ -1,14 +1,13 @@
 # Using the `agentmesh` command
 
-AgentMesh is not published yet. Build it from this repository and run the result with Node:
-
 ```sh
-yarn install
-yarn build
-node <path to this repository>/packages/cli/dist/bin.js --help
+npm install --global @agentmesh-dev/cli
+agentmesh --help
 ```
 
-The examples below write `agentmesh` for that command. Run it anywhere in a Git repository, including in a workspace.
+To use a version that is not on npm, [build it from source](../../README.md#building-from-source), and run `node <path to this repository>/packages/cli/dist/bin.js` instead of `agentmesh`.
+
+Run the command anywhere in a Git repository, including in a workspace.
 
 ## A complete example
 

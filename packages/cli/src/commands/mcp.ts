@@ -1,7 +1,7 @@
 import { realpath } from "node:fs/promises";
 import { isAbsolute, relative } from "node:path";
-import { serveAgent } from "@agentmesh/mcp";
-import { startSyncWorker, type Agent, type AgentMeshClient } from "@agentmesh/sdk";
+import { serveAgent } from "@agentmesh-dev/mcp";
+import { startSyncWorker, type Agent, type AgentMeshClient } from "@agentmesh-dev/sdk";
 import { pickAgent, type App } from "../app.js";
 import { CliError } from "../errors.js";
 import { agentOption } from "./options.js";

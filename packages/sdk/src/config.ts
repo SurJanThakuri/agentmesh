@@ -1,4 +1,4 @@
-import { uuidSchema } from "@agentmesh/protocol";
+import { uuidSchema } from "@agentmesh-dev/protocol";
 import { randomUUID } from "node:crypto";
 import { readFile, rename, rm, writeFile } from "node:fs/promises";
 import { z } from "zod";

@@ -7,7 +7,7 @@ import { commitAll, createRepository, temporaryDirectory, write } from "../suppo
 
 export const installed = inject("installed");
 const packageFile = (name: string, path: string) =>
-  join(installed, "node_modules", "@agentmesh", name, path);
+  join(installed, "node_modules", "@agentmesh-dev", name, path);
 export const COMMAND = packageFile("cli", "dist/bin.js");
 const SERVER = packageFile("server", "dist/main.js");
 
@@ -81,7 +81,7 @@ export class Repository {
 
   /** Runs a program that uses the installed SDK, with the open project as `mesh`. */
   async script(body: string, ...args: string[]): Promise<void> {
-    const code = `import { openProject } from "@agentmesh/sdk";
+    const code = `import { openProject } from "@agentmesh-dev/sdk";
       const [directory, ...args] = process.argv.slice(1);
       const mesh = await openProject({ directory });
       ${body}

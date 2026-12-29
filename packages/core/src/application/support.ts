@@ -5,7 +5,7 @@ import {
   type Project,
   type Task,
   type Uuid,
-} from "@agentmesh/protocol";
+} from "@agentmesh-dev/protocol";
 import { DomainError } from "../errors.js";
 import type { ReadRepositories, Repositories, UnitOfWork } from "../repositories.js";
 import type { Clock, IdGenerator } from "../runtime.js";

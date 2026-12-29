@@ -1,4 +1,4 @@
-import type { Uuid } from "@agentmesh/protocol";
+import type { Uuid } from "@agentmesh-dev/protocol";
 import { DomainError } from "../errors.js";
 import type { RecordedEvent, UnitOfWork } from "../repositories.js";
 

@@ -1,12 +1,16 @@
 {
-  "name": "@agentmesh/storage",
-  "version": "0.0.0",
-  "private": true,
+  "name": "@agentmesh-dev/storage",
+  "version": "0.6.0",
   "description": "SQLite persistence for AgentMesh",
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/SurJanThakuri/agentmesh#readme",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/SurJanThakuri/agentmesh.git",
     "directory": "packages/storage"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "type": "module",
   "engines": {
@@ -15,7 +19,7 @@
   "sideEffects": false,
   "exports": {
     ".": {
-      "@agentmesh/source": "./src/index.ts",
+      "@agentmesh-dev/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     }
@@ -29,8 +33,8 @@
     "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
-    "@agentmesh/core": "workspace:^",
-    "@agentmesh/protocol": "workspace:^",
+    "@agentmesh-dev/core": "workspace:^",
+    "@agentmesh-dev/protocol": "workspace:^",
     "better-sqlite3": "^13.2.0",
     "drizzle-orm": "^0.45.4"
   },

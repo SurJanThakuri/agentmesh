@@ -63,7 +63,9 @@ describe("the installed packages", () => {
         args: [COMMAND, "--cwd", project.root, "mcp", "start", "--agent", "ada"],
       }),
     );
-    const { version } = JSON.parse(readFileSync("package.json", "utf8")) as { version: string };
+    const { version } = JSON.parse(readFileSync("packages/cli/package.json", "utf8")) as {
+      version: string;
+    };
     expect(client.getServerVersion()).toMatchObject({ name: "agentmesh", version });
     expect((await project.run(["--version"])).stdout.trim()).toBe(version);
     const { isError } = await client.callTool({

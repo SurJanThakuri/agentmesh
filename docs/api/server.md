@@ -1,6 +1,6 @@
 # HTTP API
 
-All paths start with `/api/v1`. Bodies and answers are JSON. Input is described by the schemas in [`@agentmesh/protocol`](../../packages/protocol). To run a server, see the [server guide](../guides/server.md).
+All paths start with `/api/v1`. Bodies and answers are JSON. Input is described by the schemas in [`@agentmesh-dev/protocol`](../../packages/protocol). To run a server, see the [server guide](../guides/server.md).
 
 ## Requests
 

@@ -2,9 +2,9 @@
 
 Each release gets a section named after its version. Until 1.0, any release can change commands, settings and APIs; such changes are listed here.
 
-## Unreleased
+## 0.6.0
 
-Nothing has been published yet. This is everything that exists:
+The first published version. It contains:
 
 - Tasks with dependencies, claims that expire, and file ownership.
 - An isolated Git worktree and branch for each piece of work.

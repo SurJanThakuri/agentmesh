@@ -1,5 +1,5 @@
-import { DomainError } from "@agentmesh/core";
-import type { Task, Uuid } from "@agentmesh/protocol";
+import { DomainError } from "@agentmesh-dev/core";
+import type { Task, Uuid } from "@agentmesh-dev/protocol";
 import type { AgentMeshClient } from "./client.js";
 
 export interface BriefOptions {

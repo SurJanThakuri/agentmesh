@@ -1,4 +1,4 @@
-import { matchesPath, patternsOverlap } from "@agentmesh/core";
+import { matchesPath, patternsOverlap } from "@agentmesh-dev/core";
 import { describe, expect, it } from "vitest";
 
 describe("matchesPath", () => {

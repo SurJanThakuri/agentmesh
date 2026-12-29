@@ -1,5 +1,5 @@
 import { userInfo } from "node:os";
-import { describeIntegration, type AgentMeshClient, type Integration } from "@agentmesh/sdk";
+import { describeIntegration, type AgentMeshClient, type Integration } from "@agentmesh-dev/sdk";
 import { pick, pickWorkspace, type App } from "../app.js";
 import { EXIT } from "../errors.js";
 import { list, oneLine, short, type Result } from "../output.js";

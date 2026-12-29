@@ -6,20 +6,14 @@
 {
   "mcpServers": {
     "agentmesh": {
-      "command": "node",
-      "args": [
-        "<path to this repository>/packages/cli/dist/bin.js",
-        "--cwd",
-        "<path to your project>",
-        "mcp",
-        "start",
-        "--agent",
-        "ada"
-      ]
+      "command": "agentmesh",
+      "args": ["--cwd", "<path to your project>", "mcp", "start", "--agent", "ada"]
     }
   }
 }
 ```
+
+On Windows, a client that cannot start `agentmesh` needs `cmd` as the command, and `/c` and `agentmesh` as the first two arguments.
 
 The agent only sees tools for the capabilities it was registered with, and they are checked again on every call.
 

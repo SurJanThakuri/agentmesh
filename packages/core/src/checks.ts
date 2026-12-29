@@ -1,4 +1,4 @@
-import type { CheckResult } from "@agentmesh/protocol";
+import type { CheckResult } from "@agentmesh-dev/protocol";
 
 export interface RunCheckOptions {
   directory: string;

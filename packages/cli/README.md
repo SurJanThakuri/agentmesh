@@ -1,4 +1,4 @@
-# @agentmesh/cli
+# @agentmesh-dev/cli
 
 The `agentmesh` command: tasks, claims, isolated Git worktrees, conflict detection and reviewed integration.
 

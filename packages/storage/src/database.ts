@@ -1,5 +1,5 @@
 import BetterSqlite3 from "better-sqlite3";
-import { AgentMeshError } from "@agentmesh/core";
+import { AgentMeshError } from "@agentmesh-dev/core";
 import { isBusy, StorageError, translateError } from "./errors.js";
 import { migrate } from "./migrations.js";
 

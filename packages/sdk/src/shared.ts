@@ -9,7 +9,7 @@ import {
   type SyncService,
   type TaskWorkflowDependencies,
   type UpdateContext,
-} from "@agentmesh/core";
+} from "@agentmesh-dev/core";
 import {
   agentSchema,
   assignmentSchema,
@@ -23,7 +23,7 @@ import {
   type Task,
   type UpdateAgentInput,
   type Uuid,
-} from "@agentmesh/protocol";
+} from "@agentmesh-dev/protocol";
 import { z } from "zod";
 import type { RequestOptions, ServerConnection } from "./connection.js";
 import { RemoteError } from "./errors.js";

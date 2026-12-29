@@ -1,5 +1,5 @@
-import { systemClock } from "@agentmesh/core";
-import { openStorage } from "@agentmesh/storage";
+import { systemClock } from "@agentmesh-dev/core";
+import { openStorage } from "@agentmesh-dev/storage";
 import { describe, expect, it, onTestFinished } from "vitest";
 import {
   createServices,

@@ -6,7 +6,7 @@
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     // Resolve workspace packages to their TypeScript source, so no build is needed first.
-    "customConditions": ["@agentmesh/source"],
+    "customConditions": ["@agentmesh-dev/source"],
     "resolveJsonModule": true,
     "strict": true,
     "exactOptionalPropertyTypes": true,

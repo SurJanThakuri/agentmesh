@@ -4,7 +4,7 @@ export {
   DomainError,
   matchesPath,
   patternsOverlap,
-} from "@agentmesh/core";
+} from "@agentmesh-dev/core";
 export type {
   AgentService,
   AppliedIntegration,
@@ -33,12 +33,12 @@ export type {
   ValidateOptions,
   WorkspaceInspection,
   WorkspaceService,
-} from "@agentmesh/core";
-export { GitError } from "@agentmesh/git";
-export type { GitErrorCode } from "@agentmesh/git";
-export type * from "@agentmesh/protocol";
-export { StorageError } from "@agentmesh/storage";
-export type { StorageErrorCode } from "@agentmesh/storage";
+} from "@agentmesh-dev/core";
+export { GitError } from "@agentmesh-dev/git";
+export type { GitErrorCode } from "@agentmesh-dev/git";
+export type * from "@agentmesh-dev/protocol";
+export { StorageError } from "@agentmesh-dev/storage";
+export type { StorageErrorCode } from "@agentmesh-dev/storage";
 export { createBrief } from "./brief.js";
 export type { BriefOptions } from "./brief.js";
 export { initProject, openProject } from "./client.js";

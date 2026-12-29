@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
-import type { CheckRunner, RunCheckOptions } from "@agentmesh/core";
-import type { CheckResult } from "@agentmesh/protocol";
+import type { CheckRunner, RunCheckOptions } from "@agentmesh-dev/core";
+import type { CheckResult } from "@agentmesh-dev/protocol";
 import { cleanEnvironment, terminate } from "./process.js";
 
 const MAX_OUTPUT_CHARACTERS = 16_000;

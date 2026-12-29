@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { canTransitionTask, transitionTask, type TaskTransition } from "@agentmesh/core";
-import { taskStatusSchema, type Task, type TaskStatus } from "@agentmesh/protocol";
+import { canTransitionTask, transitionTask, type TaskTransition } from "@agentmesh-dev/core";
+import { taskStatusSchema, type Task, type TaskStatus } from "@agentmesh-dev/protocol";
 
 const allowed = new Set([
   "backlog>ready",

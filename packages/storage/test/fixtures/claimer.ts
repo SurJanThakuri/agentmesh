@@ -1,6 +1,11 @@
 // Tries to claim every task at the same time as its sibling processes.
-import { randomIdGenerator, systemClock, TaskService, TaskWorkflowService } from "@agentmesh/core";
-import { openStorage } from "@agentmesh/storage";
+import {
+  randomIdGenerator,
+  systemClock,
+  TaskService,
+  TaskWorkflowService,
+} from "@agentmesh-dev/core";
+import { openStorage } from "@agentmesh-dev/storage";
 
 const [path = "", startAt = ""] = process.argv.slice(2);
 const storage = openStorage(path);

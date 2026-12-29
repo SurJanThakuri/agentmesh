@@ -22,7 +22,8 @@ export default async function setup(project: TestProject): Promise<() => Promise
     ]);
     const packages: Record<string, string> = {};
     for (const file of await readdir(directory)) {
-      packages[file.replace("@agentmesh-", "@agentmesh/").replace(/\.tgz$/, "")] = `file:./${file}`;
+      packages[file.replace("@agentmesh-dev-", "@agentmesh-dev/").replace(/\.tgz$/, "")] =
+        `file:./${file}`;
     }
     const { packageManager } = JSON.parse(await readFile("package.json", "utf8")) as {
       packageManager: string;

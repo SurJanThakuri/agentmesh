@@ -4,7 +4,7 @@ import ts from "typescript";
 import { expect, it } from "vitest";
 import { installed } from "./support.js";
 
-const PROGRAM = `import { DomainError, openProject, type AgentMeshClient } from "@agentmesh/sdk";
+const PROGRAM = `import { DomainError, openProject, type AgentMeshClient } from "@agentmesh-dev/sdk";
 const mesh: AgentMeshClient = await openProject({ directory: "." });
 const task = await mesh.tasks.create({ projectId: mesh.project.id, title: "Typed" });
 export const status: "backlog" | "completed" = task.status;

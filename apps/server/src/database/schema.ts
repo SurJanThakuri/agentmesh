@@ -5,7 +5,7 @@ import type {
   OrganizationRole,
   ProjectRole,
   TaskStatus,
-} from "@agentmesh/protocol";
+} from "@agentmesh-dev/protocol";
 import { sql } from "drizzle-orm";
 import {
   bigint,
@@ -22,7 +22,7 @@ import {
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
-// After changing this file, run `yarn workspace @agentmesh/server db:generate`, then review the
+// After changing this file, run `yarn workspace @agentmesh-dev/server db:generate`, then review the
 // SQL. Drizzle cannot express triggers, so add those to the SQL by hand.
 
 /** Read and written in the shape of `Date.prototype.toISOString()`, like everywhere else. */

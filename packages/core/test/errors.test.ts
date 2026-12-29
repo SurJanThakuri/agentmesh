@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AgentMeshError } from "@agentmesh/core";
+import { AgentMeshError } from "@agentmesh-dev/core";
 
 class ExampleError extends AgentMeshError<"EXAMPLE"> {}
 

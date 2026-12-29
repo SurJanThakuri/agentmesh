@@ -1,6 +1,6 @@
 // Opens the database at the same moment as its sibling processes, then adds tasks to one project.
-import { ProjectService, randomIdGenerator, systemClock, TaskService } from "@agentmesh/core";
-import { openStorage } from "@agentmesh/storage";
+import { ProjectService, randomIdGenerator, systemClock, TaskService } from "@agentmesh-dev/core";
+import { openStorage } from "@agentmesh-dev/storage";
 
 const [path = "", startAt = "", count = ""] = process.argv.slice(2);
 await new Promise((resolve) => setTimeout(resolve, Number(startAt) - Date.now()));

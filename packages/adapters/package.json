@@ -1,12 +1,16 @@
 {
-  "name": "@agentmesh/adapters",
-  "version": "0.0.0",
-  "private": true,
+  "name": "@agentmesh-dev/adapters",
+  "version": "0.6.0",
   "description": "How to start particular coding agents with AgentMesh",
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/SurJanThakuri/agentmesh#readme",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/SurJanThakuri/agentmesh.git",
     "directory": "packages/adapters"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "type": "module",
   "engines": {
@@ -15,7 +19,7 @@
   "sideEffects": false,
   "exports": {
     ".": {
-      "@agentmesh/source": "./src/index.ts",
+      "@agentmesh-dev/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     }

@@ -4,7 +4,7 @@ import { defineConfig } from "vitest/config";
 // Test workspace packages from source; mirrors `customConditions` in tsconfig.base.json.
 // Node itself never uses `module`, which some packages reserve for files that only bundlers accept.
 const conditions = [
-  "@agentmesh/source",
+  "@agentmesh-dev/source",
   ...defaultServerConditions.filter((condition) => condition !== "module"),
 ];
 

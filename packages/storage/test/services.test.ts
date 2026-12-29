@@ -1,5 +1,5 @@
-import type { UnitOfWork } from "@agentmesh/core";
-import { transitionTask } from "@agentmesh/core";
+import type { UnitOfWork } from "@agentmesh-dev/core";
+import { transitionTask } from "@agentmesh-dev/core";
 import { describe, expect, it } from "vitest";
 import {
   createServices,

@@ -1,4 +1,4 @@
-import type { QueuedOperation, SyncService } from "@agentmesh/core";
+import type { QueuedOperation, SyncService } from "@agentmesh-dev/core";
 import { retryDelay } from "./connection.js";
 
 export interface SyncWorkerOptions {

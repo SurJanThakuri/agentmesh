@@ -1,4 +1,4 @@
-import type { Task, TaskStatus, UtcTimestamp, Uuid } from "@agentmesh/protocol";
+import type { Task, TaskStatus, UtcTimestamp, Uuid } from "@agentmesh-dev/protocol";
 import { DomainError } from "../errors.js";
 
 const transitions: Record<TaskStatus, readonly TaskStatus[]> = {

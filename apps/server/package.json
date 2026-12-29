@@ -1,12 +1,16 @@
 {
-  "name": "@agentmesh/server",
-  "version": "0.0.0",
-  "private": true,
+  "name": "@agentmesh-dev/server",
+  "version": "0.6.0",
   "description": "Optional server that coordinates shared tasks between developers",
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/SurJanThakuri/agentmesh#readme",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/SurJanThakuri/agentmesh.git",
     "directory": "apps/server"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "type": "module",
   "engines": {
@@ -24,8 +28,8 @@
     "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
-    "@agentmesh/core": "workspace:^",
-    "@agentmesh/protocol": "workspace:^",
+    "@agentmesh-dev/core": "workspace:^",
+    "@agentmesh-dev/protocol": "workspace:^",
     "@fastify/rate-limit": "^11.3.1",
     "drizzle-orm": "^0.45.4",
     "fastify": "^5.12.10",
@@ -33,8 +37,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@agentmesh/mcp": "workspace:^",
-    "@agentmesh/sdk": "workspace:^",
+    "@agentmesh-dev/mcp": "workspace:^",
+    "@agentmesh-dev/sdk": "workspace:^",
     "@types/pg": "^8.23.1",
     "drizzle-kit": "^0.31.11"
   }

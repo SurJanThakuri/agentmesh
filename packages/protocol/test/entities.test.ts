@@ -4,7 +4,7 @@ import {
   createTaskInputSchema,
   registerAgentInputSchema,
   updateTaskInputSchema,
-} from "@agentmesh/protocol";
+} from "@agentmesh-dev/protocol";
 
 const id = "3f0c8a52-7b1e-4c8e-9d55-0a6c1f1b2e34";
 

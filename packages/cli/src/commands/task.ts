@@ -3,7 +3,7 @@ import {
   type Task,
   type TaskStatus,
   type UpdateTaskInput,
-} from "@agentmesh/sdk";
+} from "@agentmesh-dev/sdk";
 import { Option, type Command } from "commander";
 import { pickAgent, pickTask, type App } from "../app.js";
 import { fields, list, oneLine, short, type Result } from "../output.js";

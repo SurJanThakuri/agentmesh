@@ -5,7 +5,7 @@ import {
   type RegisterAgentInput,
   type UpdateAgentInput,
   type Uuid,
-} from "@agentmesh/protocol";
+} from "@agentmesh-dev/protocol";
 import {
   found,
   parse,

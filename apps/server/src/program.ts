@@ -1,4 +1,4 @@
-import { AgentMeshError } from "@agentmesh/core";
+import { AgentMeshError } from "@agentmesh-dev/core";
 import { lt } from "drizzle-orm";
 import { audit, createToken, createUser } from "./access.js";
 import { createApp, describe } from "./app.js";
@@ -13,7 +13,7 @@ const USAGE = `Usage: agentmesh-server <command>
   create-user <name>   add a user, and print an access token once
   serve                start the server
 
-Settings come from environment variables. See docs/guides/server.md.
+Settings come from environment variables. See https://github.com/SurJanThakuri/agentmesh/blob/main/docs/guides/server.md.
 `;
 
 const DAY_MS = 24 * 60 * 60_000;

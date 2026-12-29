@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "Agent-agnostic coordination infrastructure for parallel AI-assisted software development",
+  "license": "Apache-2.0",
   "type": "module",
   "packageManager": "yarn@4.19.0",
   "engines": {

@@ -1,4 +1,4 @@
-import type { Task, TaskDependency, Uuid } from "@agentmesh/protocol";
+import type { Task, TaskDependency, Uuid } from "@agentmesh-dev/protocol";
 
 type Edge = Pick<TaskDependency, "taskId" | "dependsOnTaskId">;
 

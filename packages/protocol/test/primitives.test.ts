@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { utcTimestampSchema, uuidSchema } from "@agentmesh/protocol";
+import { utcTimestampSchema, uuidSchema } from "@agentmesh-dev/protocol";
 
 describe("uuidSchema", () => {
   it("accepts a lowercase UUID", () => {

@@ -4,7 +4,7 @@ import {
   type DomainErrorCode,
   type GitErrorCode,
   type StorageErrorCode,
-} from "@agentmesh/sdk";
+} from "@agentmesh-dev/sdk";
 
 export type CliErrorCode =
   | "CONFIRMATION_REQUIRED"

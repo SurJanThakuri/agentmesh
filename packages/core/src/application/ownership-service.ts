@@ -3,7 +3,7 @@ import {
   type FileOwnership,
   type RegisterOwnershipInput,
   type Uuid,
-} from "@agentmesh/protocol";
+} from "@agentmesh-dev/protocol";
 import { matchesPath } from "../domain/path-pattern.js";
 import { DomainError } from "../errors.js";
 import {

@@ -1,4 +1,9 @@
-import { diagnoseProject, initProject, repairProject, type AgentMeshClient } from "@agentmesh/sdk";
+import {
+  diagnoseProject,
+  initProject,
+  repairProject,
+  type AgentMeshClient,
+} from "@agentmesh-dev/sdk";
 import type { App } from "../app.js";
 import { EXIT } from "../errors.js";
 import { fields, table } from "../output.js";

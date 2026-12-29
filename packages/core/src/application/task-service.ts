@@ -8,7 +8,7 @@ import {
   type TaskStatus,
   type UpdateTaskInput,
   type Uuid,
-} from "@agentmesh/protocol";
+} from "@agentmesh-dev/protocol";
 import { findDependencyCycle } from "../domain/dependency-graph.js";
 import { transitionTask } from "../domain/task.js";
 import { DomainError } from "../errors.js";

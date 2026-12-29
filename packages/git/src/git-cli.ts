@@ -10,7 +10,7 @@ import {
   type TargetComparison,
   type Worktree,
   type WorktreeInspection,
-} from "@agentmesh/core";
+} from "@agentmesh-dev/core";
 import { GitError } from "./errors.js";
 import { parseDiff, parseStatus, parseUnwatched, parseWorktreeList } from "./parse.js";
 import {

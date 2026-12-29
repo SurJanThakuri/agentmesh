@@ -1,4 +1,4 @@
-import type { ChangedFile } from "@agentmesh/core";
+import type { ChangedFile } from "@agentmesh-dev/core";
 
 /** Splits output in which every item ends with a NUL byte. */
 function splitNul(output: string): string[] {

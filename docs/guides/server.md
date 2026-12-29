@@ -4,15 +4,15 @@ The server lets several people share tasks. It is optional: a local project neve
 
 To connect a project to it, see the [sharing guide](sharing.md). Organizations, invitations and access are managed through its [HTTP API](../api/server.md).
 
-It needs PostgreSQL. It has been tested with version 18. Build it from the repository with `yarn install` and `yarn build`.
+It needs PostgreSQL. It has been tested with version 18. Install it with `npm install --global @agentmesh-dev/server`.
 
 ## Start
 
 ```sh
 export AGENTMESH_DATABASE_URL="postgres://user:password@localhost/agentmesh"
-node apps/server/dist/main.js migrate
-node apps/server/dist/main.js create-user "Ann"
-node apps/server/dist/main.js serve
+agentmesh-server migrate
+agentmesh-server create-user "Ann"
+agentmesh-server serve
 ```
 
 - `migrate` creates or updates the tables. Run it again after each update. `serve` refuses to start with tables of another version. There is no way back to an older version, so [back up the database](upgrading.md#the-server) first.

@@ -1,5 +1,5 @@
-import { planTasks } from "@agentmesh/core";
-import type { Task, TaskStatus } from "@agentmesh/protocol";
+import { planTasks } from "@agentmesh-dev/core";
+import type { Task, TaskStatus } from "@agentmesh-dev/protocol";
 import { describe, expect, it } from "vitest";
 
 const task = (id: string, status: TaskStatus = "backlog"): Task => ({
