@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { openProject, type Agent, type AgentMeshClient, type Workspace } from "@agentmesh/sdk";
+import { openProject, type Agent, type AgentMeshClient, type Workspace } from "@agentmesh-dev/sdk";
 import type { Command } from "commander";
 import { CliError } from "./errors.js";
 import { clean, short, type Result } from "./output.js";

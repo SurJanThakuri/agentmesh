@@ -1,5 +1,5 @@
 import type { ServerOptions } from "node:https";
-import { AgentMeshError } from "@agentmesh/core";
+import { AgentMeshError } from "@agentmesh-dev/core";
 import rateLimit from "@fastify/rate-limit";
 import { DrizzleQueryError, sql } from "drizzle-orm";
 import Fastify, { type FastifyInstance } from "fastify";

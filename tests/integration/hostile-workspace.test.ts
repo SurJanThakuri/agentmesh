@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { initProject, openProject } from "@agentmesh/sdk";
+import { initProject, openProject } from "@agentmesh-dev/sdk";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { cli, commitAll, git, withCode, write, createRepository } from "../support.js";
 import { readme, setup, setupPair, summary } from "../workspace-support.js";

@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { DomainError } from "@agentmesh/core";
+import { DomainError } from "@agentmesh-dev/core";
 import {
   agentMeshEventSchema,
   createSharedProjectInputSchema,
   projectRoleSchema,
   registerAgentInputSchema,
   type Uuid,
-} from "@agentmesh/protocol";
+} from "@agentmesh-dev/protocol";
 import { and, asc, eq } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";

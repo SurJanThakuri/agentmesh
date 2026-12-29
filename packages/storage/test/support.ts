@@ -11,8 +11,8 @@ import {
   TaskWorkflowService,
   type Clock,
   type UnitOfWork,
-} from "@agentmesh/core";
-import { openStorage } from "@agentmesh/storage";
+} from "@agentmesh-dev/core";
+import { openStorage } from "@agentmesh-dev/storage";
 import { expect, onTestFinished } from "vitest";
 
 export const missingId = "3f0c8a52-7b1e-4c8e-9d55-0a6c1f1b2e34";

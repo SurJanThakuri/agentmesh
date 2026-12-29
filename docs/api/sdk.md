@@ -1,9 +1,9 @@
 # TypeScript SDK
 
-`@agentmesh/sdk` is what the command and the MCP server are built on. It is not published yet, and may change.
+`@agentmesh-dev/sdk` is what the command and the MCP server are built on. Install it with `npm install @agentmesh-dev/sdk`. It can change until version 1.0.
 
 ```ts
-import { DomainError, openProject } from "@agentmesh/sdk";
+import { DomainError, openProject } from "@agentmesh-dev/sdk";
 
 const mesh = await openProject({ directory: process.cwd() });
 try {

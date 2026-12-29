@@ -10,7 +10,7 @@ const fromSource = pathToFileURL(resolve("packages/storage/test/fixtures/run-fro
 
 /** Arguments that make Node run the CLI from its TypeScript source. */
 export const CLI_PROCESS = [
-  "--conditions=@agentmesh/source",
+  "--conditions=@agentmesh-dev/source",
   `--import=${fromSource}`,
   resolve("packages/cli/src/bin.ts"),
 ];

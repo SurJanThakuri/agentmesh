@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { cpus, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { performance } from "node:perf_hooks";
-import { openProject } from "@agentmesh/sdk";
+import { openProject } from "@agentmesh-dev/sdk";
 
 // Measures the built packages against the targets of the specification: `yarn build`, then
 // `yarn bench`. The results depend on the computer, so nothing fails when a target is missed.

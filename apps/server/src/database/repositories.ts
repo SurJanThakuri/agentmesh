@@ -1,5 +1,5 @@
-import { DomainError, type Repositories } from "@agentmesh/core";
-import type { AgentMeshEvent, Project, Uuid } from "@agentmesh/protocol";
+import { DomainError, type Repositories } from "@agentmesh-dev/core";
+import type { AgentMeshEvent, Project, Uuid } from "@agentmesh-dev/protocol";
 import { and, asc, desc, eq, getTableColumns, gt, type InferSelectModel } from "drizzle-orm";
 import type { Transaction } from "./database.js";
 import { agents, assignments, events, projects, taskDependencies, tasks } from "./schema.js";

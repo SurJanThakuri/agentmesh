@@ -7,7 +7,7 @@ import type {
   UtcTimestamp,
   Uuid,
   Workspace,
-} from "@agentmesh/protocol";
+} from "@agentmesh-dev/protocol";
 import type { WorktreeInspection } from "../git.js";
 import { patternsOverlap } from "./path-pattern.js";
 

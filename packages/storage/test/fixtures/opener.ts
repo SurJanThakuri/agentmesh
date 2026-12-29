@@ -1,5 +1,5 @@
 // Opens a series of new databases, each at the same moment as its sibling processes.
-import { openStorage } from "@agentmesh/storage";
+import { openStorage } from "@agentmesh-dev/storage";
 
 const [prefix = "", startAt = "", rounds = ""] = process.argv.slice(2);
 const INTERVAL_MS = 60;

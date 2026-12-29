@@ -15,10 +15,10 @@ import {
   TaskService,
   TaskWorkflowService,
   WorkspaceService,
-} from "@agentmesh/core";
-import { GitCli, ShellCheckRunner } from "@agentmesh/git";
-import type { Project } from "@agentmesh/protocol";
-import { openStorage } from "@agentmesh/storage";
+} from "@agentmesh-dev/core";
+import { GitCli, ShellCheckRunner } from "@agentmesh-dev/git";
+import type { Project } from "@agentmesh-dev/protocol";
+import { openStorage } from "@agentmesh-dev/storage";
 import { configSchema, createConfig, readConfig, type Config } from "./config.js";
 import { connectTo } from "./credentials.js";
 import { ClientError } from "./errors.js";

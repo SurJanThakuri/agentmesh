@@ -13,7 +13,7 @@ import type {
   UtcTimestamp,
   Uuid,
   Workspace,
-} from "@agentmesh/protocol";
+} from "@agentmesh-dev/protocol";
 
 export interface ProjectReader {
   get(id: Uuid): Promise<Project | undefined>;

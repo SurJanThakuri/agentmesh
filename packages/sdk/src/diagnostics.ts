@@ -1,4 +1,4 @@
-import { GitCli } from "@agentmesh/git";
+import { GitCli } from "@agentmesh-dev/git";
 import type { AgentMeshClient } from "./client.js";
 
 /** The oldest Git with the merge simulation that AgentMesh uses. */

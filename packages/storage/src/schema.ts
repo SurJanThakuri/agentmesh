@@ -14,7 +14,7 @@ import type {
   ProjectMode,
   TaskStatus,
   WorkspaceStatus,
-} from "@agentmesh/protocol";
+} from "@agentmesh-dev/protocol";
 import { sql } from "drizzle-orm";
 import {
   check,
@@ -26,7 +26,7 @@ import {
   type AnySQLiteColumn,
 } from "drizzle-orm/sqlite-core";
 
-// After changing this file, run `yarn workspace @agentmesh/storage db:generate`, then review the
+// After changing this file, run `yarn workspace @agentmesh-dev/storage db:generate`, then review the
 // SQL. Drizzle cannot express STRICT tables or triggers, so add those to the SQL by hand.
 
 const oneOf = (column: AnySQLiteColumn, values: readonly string[]) =>

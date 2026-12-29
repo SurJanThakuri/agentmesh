@@ -1,4 +1,4 @@
-import { DomainError } from "@agentmesh/core";
+import { DomainError } from "@agentmesh-dev/core";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import pg from "pg";
 import { ServerError } from "../errors.js";

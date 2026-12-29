@@ -5,7 +5,7 @@ import {
   type Uuid,
   type Workspace,
   type WorkspaceStatus,
-} from "@agentmesh/protocol";
+} from "@agentmesh-dev/protocol";
 import { observedWorkspaceStatus } from "../domain/workspace.js";
 import { DomainError } from "../errors.js";
 import type { GitWorktrees, WorktreeInspection } from "../git.js";

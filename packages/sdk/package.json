@@ -1,12 +1,16 @@
 {
-  "name": "@agentmesh/sdk",
-  "version": "0.0.0",
-  "private": true,
+  "name": "@agentmesh-dev/sdk",
+  "version": "0.6.0",
   "description": "TypeScript client for one AgentMesh project",
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/SurJanThakuri/agentmesh#readme",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/SurJanThakuri/agentmesh.git",
     "directory": "packages/sdk"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "type": "module",
   "engines": {
@@ -15,7 +19,7 @@
   "sideEffects": false,
   "exports": {
     ".": {
-      "@agentmesh/source": "./src/index.ts",
+      "@agentmesh-dev/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     }
@@ -27,10 +31,10 @@
     "build": "tsup"
   },
   "dependencies": {
-    "@agentmesh/core": "workspace:^",
-    "@agentmesh/git": "workspace:^",
-    "@agentmesh/protocol": "workspace:^",
-    "@agentmesh/storage": "workspace:^",
+    "@agentmesh-dev/core": "workspace:^",
+    "@agentmesh-dev/git": "workspace:^",
+    "@agentmesh-dev/protocol": "workspace:^",
+    "@agentmesh-dev/storage": "workspace:^",
     "zod": "^4.6.7"
   }
 }

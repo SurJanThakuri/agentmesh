@@ -4,7 +4,7 @@ import {
   uuidSchema,
   type ProjectRole,
   type Uuid,
-} from "@agentmesh/protocol";
+} from "@agentmesh-dev/protocol";
 import { eq } from "drizzle-orm";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";

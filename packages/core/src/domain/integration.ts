@@ -1,4 +1,4 @@
-import type { Integration, IntegrationStatus } from "@agentmesh/protocol";
+import type { Integration, IntegrationStatus } from "@agentmesh-dev/protocol";
 import { DomainError } from "../errors.js";
 
 const transitions: Record<IntegrationStatus, readonly IntegrationStatus[]> = {

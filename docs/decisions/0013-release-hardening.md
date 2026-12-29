@@ -1,6 +1,6 @@
 # 0013: Release hardening
 
-**Status:** proposed
+**Status:** accepted, 2026-12-29
 
 ## Decisions
 
@@ -11,7 +11,6 @@
 - **A server is not trusted with local history.** Events from it are always marked as remote, and only types that a server can decide are accepted.
 - **Requests are limited before their token is checked**, so that guessing tokens is limited too.
 - **Publishing needs a person twice:** to push a tag, and to approve the uploaded packages with two-factor authentication. No npm token is stored. All packages have the same version, because they are tested together.
-- **`"private": true` stays until someone decides to publish.** The license and npm names are still open.
 - **Speed is measured, not tested.** The [results](../benchmarks.md) depend on the computer, so a slow one does not fail the build.
 
 ## Differences from the specification
@@ -22,5 +21,5 @@
 
 - Checks still run without a sandbox. That needs a container or another user account, and should come before AgentMesh is recommended for untrusted agents.
 - There are no limits for each user of a server, and no command that revokes all tokens at once.
-- The release workflow has never run, because nothing is published.
+- The release workflow has never run.
 - Nobody has used AgentMesh for a real project yet.

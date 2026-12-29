@@ -1,12 +1,16 @@
 {
-  "name": "@agentmesh/protocol",
-  "version": "0.0.0",
-  "private": true,
+  "name": "@agentmesh-dev/protocol",
+  "version": "0.6.0",
   "description": "Shared AgentMesh schemas and contracts",
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/SurJanThakuri/agentmesh#readme",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/SurJanThakuri/agentmesh.git",
     "directory": "packages/protocol"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "type": "module",
   "engines": {
@@ -15,7 +19,7 @@
   "sideEffects": false,
   "exports": {
     ".": {
-      "@agentmesh/source": "./src/index.ts",
+      "@agentmesh-dev/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     }

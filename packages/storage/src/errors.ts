@@ -1,4 +1,4 @@
-import { AgentMeshError, DomainError } from "@agentmesh/core";
+import { AgentMeshError, DomainError } from "@agentmesh-dev/core";
 
 export type StorageErrorCode =
   | "STORAGE_OPEN_FAILED"

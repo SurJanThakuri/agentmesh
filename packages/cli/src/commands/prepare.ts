@@ -7,8 +7,8 @@ import {
   type AgentAdapter,
   type GeneratedFile,
   type Launch,
-} from "@agentmesh/adapters";
-import { createBrief, type AgentMeshClient, type Workspace } from "@agentmesh/sdk";
+} from "@agentmesh-dev/adapters";
+import { createBrief, type AgentMeshClient, type Workspace } from "@agentmesh-dev/sdk";
 import type { Command } from "commander";
 import { Option } from "commander";
 import { pickAgent, pickTask, pickWorkspace, type App } from "../app.js";

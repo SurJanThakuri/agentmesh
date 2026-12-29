@@ -12,7 +12,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { GitCli } from "@agentmesh/git";
+import { GitCli } from "@agentmesh-dev/git";
 import { afterAll, expect, onTestFinished } from "vitest";
 
 /** A directory deleted after the test. The space and accent check that paths are handled safely. */

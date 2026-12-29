@@ -1,4 +1,4 @@
-import type { RemoveWorkspaceOptions } from "@agentmesh/sdk";
+import type { RemoveWorkspaceOptions } from "@agentmesh-dev/sdk";
 import { Option } from "commander";
 import { pickAgent, pickTask, pickWorkspace, type App } from "../app.js";
 import { fields, list, oneLine, short } from "../output.js";

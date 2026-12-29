@@ -3,8 +3,8 @@ import {
   type RecordedEvent,
   type Repositories,
   type SyncStore,
-} from "@agentmesh/core";
-import type { AgentMeshEvent } from "@agentmesh/protocol";
+} from "@agentmesh-dev/core";
+import type { AgentMeshEvent } from "@agentmesh-dev/protocol";
 import { and, asc, desc, eq, getTableColumns, gt, ne, type InferSelectModel } from "drizzle-orm";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import { translateError } from "./errors.js";

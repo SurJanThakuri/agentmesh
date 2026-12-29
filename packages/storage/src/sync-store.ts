@@ -1,5 +1,5 @@
-import type { QueuedOperation, SyncStore } from "@agentmesh/core";
-import type { AgentMeshEvent } from "@agentmesh/protocol";
+import type { QueuedOperation, SyncStore } from "@agentmesh-dev/core";
+import type { AgentMeshEvent } from "@agentmesh-dev/protocol";
 import { and, asc, count, desc, eq, getTableColumns, inArray, isNull, or, sql } from "drizzle-orm";
 import { fromRow, toRow, type Connection } from "./repositories.js";
 import {

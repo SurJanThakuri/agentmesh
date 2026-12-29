@@ -5,7 +5,7 @@ import {
   openProject,
   type AgentMeshClient,
   type InitProjectOptions,
-} from "@agentmesh/sdk";
+} from "@agentmesh-dev/sdk";
 import { describe, expect, it, onTestFinished } from "vitest";
 import {
   createRepository,

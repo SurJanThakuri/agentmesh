@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findDependencyCycle, hasDependencyCycle } from "@agentmesh/core";
+import { findDependencyCycle, hasDependencyCycle } from "@agentmesh-dev/core";
 
 /** "a>b" means that a depends on b. */
 const edge = (text: string) => {

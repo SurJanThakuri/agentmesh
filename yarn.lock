@@ -5,82 +5,82 @@ __metadata:
   version: 10
   cacheKey: 10c0
 
-"@agentmesh/adapters@workspace:^, @agentmesh/adapters@workspace:packages/adapters":
+"@agentmesh-dev/adapters@workspace:^, @agentmesh-dev/adapters@workspace:packages/adapters":
   version: 0.0.0-use.local
-  resolution: "@agentmesh/adapters@workspace:packages/adapters"
+  resolution: "@agentmesh-dev/adapters@workspace:packages/adapters"
   languageName: unknown
   linkType: soft
 
-"@agentmesh/cli@workspace:packages/cli":
+"@agentmesh-dev/cli@workspace:packages/cli":
   version: 0.0.0-use.local
-  resolution: "@agentmesh/cli@workspace:packages/cli"
+  resolution: "@agentmesh-dev/cli@workspace:packages/cli"
   dependencies:
-    "@agentmesh/adapters": "workspace:^"
-    "@agentmesh/mcp": "workspace:^"
-    "@agentmesh/protocol": "workspace:^"
-    "@agentmesh/sdk": "workspace:^"
+    "@agentmesh-dev/adapters": "workspace:^"
+    "@agentmesh-dev/mcp": "workspace:^"
+    "@agentmesh-dev/protocol": "workspace:^"
+    "@agentmesh-dev/sdk": "workspace:^"
     commander: "npm:^15.1.0"
   bin:
     agentmesh: ./dist/bin.js
   languageName: unknown
   linkType: soft
 
-"@agentmesh/core@workspace:^, @agentmesh/core@workspace:packages/core":
+"@agentmesh-dev/core@workspace:^, @agentmesh-dev/core@workspace:packages/core":
   version: 0.0.0-use.local
-  resolution: "@agentmesh/core@workspace:packages/core"
+  resolution: "@agentmesh-dev/core@workspace:packages/core"
   dependencies:
-    "@agentmesh/protocol": "workspace:^"
+    "@agentmesh-dev/protocol": "workspace:^"
   languageName: unknown
   linkType: soft
 
-"@agentmesh/git@workspace:^, @agentmesh/git@workspace:packages/git":
+"@agentmesh-dev/git@workspace:^, @agentmesh-dev/git@workspace:packages/git":
   version: 0.0.0-use.local
-  resolution: "@agentmesh/git@workspace:packages/git"
+  resolution: "@agentmesh-dev/git@workspace:packages/git"
   dependencies:
-    "@agentmesh/core": "workspace:^"
-    "@agentmesh/protocol": "workspace:^"
+    "@agentmesh-dev/core": "workspace:^"
+    "@agentmesh-dev/protocol": "workspace:^"
   languageName: unknown
   linkType: soft
 
-"@agentmesh/mcp@workspace:^, @agentmesh/mcp@workspace:packages/mcp":
+"@agentmesh-dev/mcp@workspace:^, @agentmesh-dev/mcp@workspace:packages/mcp":
   version: 0.0.0-use.local
-  resolution: "@agentmesh/mcp@workspace:packages/mcp"
+  resolution: "@agentmesh-dev/mcp@workspace:packages/mcp"
   dependencies:
-    "@agentmesh/protocol": "workspace:^"
-    "@agentmesh/sdk": "workspace:^"
+    "@agentmesh-dev/protocol": "workspace:^"
+    "@agentmesh-dev/sdk": "workspace:^"
     "@modelcontextprotocol/server": "npm:^2.6.0"
     zod: "npm:^4.6.7"
   languageName: unknown
   linkType: soft
 
-"@agentmesh/protocol@workspace:^, @agentmesh/protocol@workspace:packages/protocol":
+"@agentmesh-dev/protocol@workspace:^, @agentmesh-dev/protocol@workspace:packages/protocol":
   version: 0.0.0-use.local
-  resolution: "@agentmesh/protocol@workspace:packages/protocol"
+  resolution: "@agentmesh-dev/protocol@workspace:packages/protocol"
   dependencies:
     zod: "npm:^4.6.7"
   languageName: unknown
   linkType: soft
 
-"@agentmesh/sdk@workspace:^, @agentmesh/sdk@workspace:packages/sdk":
+"@agentmesh-dev/sdk@workspace:^, @agentmesh-dev/sdk@workspace:packages/sdk":
   version: 0.0.0-use.local
-  resolution: "@agentmesh/sdk@workspace:packages/sdk"
+  resolution: "@agentmesh-dev/sdk@workspace:packages/sdk"
   dependencies:
-    "@agentmesh/core": "workspace:^"
-    "@agentmesh/git": "workspace:^"
-    "@agentmesh/protocol": "workspace:^"
-    "@agentmesh/storage": "workspace:^"
+    "@agentmesh-dev/core": "workspace:^"
+    "@agentmesh-dev/git": "workspace:^"
+    "@agentmesh-dev/protocol": "workspace:^"
+    "@agentmesh-dev/storage": "workspace:^"
     zod: "npm:^4.6.7"
   languageName: unknown
   linkType: soft
 
-"@agentmesh/server@workspace:apps/server":
+"@agentmesh-dev/server@workspace:apps/server":
   version: 0.0.0-use.local
-  resolution: "@agentmesh/server@workspace:apps/server"
+  resolution: "@agentmesh-dev/server@workspace:apps/server"
   dependencies:
-    "@agentmesh/core": "workspace:^"
-    "@agentmesh/mcp": "workspace:^"
-    "@agentmesh/protocol": "workspace:^"
-    "@agentmesh/sdk": "workspace:^"
+    "@agentmesh-dev/core": "workspace:^"
+    "@agentmesh-dev/mcp": "workspace:^"
+    "@agentmesh-dev/protocol": "workspace:^"
+    "@agentmesh-dev/sdk": "workspace:^"
     "@fastify/rate-limit": "npm:^11.3.1"
     "@types/pg": "npm:^8.23.1"
     drizzle-kit: "npm:^0.31.11"
@@ -93,12 +93,12 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@agentmesh/storage@workspace:^, @agentmesh/storage@workspace:packages/storage":
+"@agentmesh-dev/storage@workspace:^, @agentmesh-dev/storage@workspace:packages/storage":
   version: 0.0.0-use.local
-  resolution: "@agentmesh/storage@workspace:packages/storage"
+  resolution: "@agentmesh-dev/storage@workspace:packages/storage"
   dependencies:
-    "@agentmesh/core": "workspace:^"
-    "@agentmesh/protocol": "workspace:^"
+    "@agentmesh-dev/core": "workspace:^"
+    "@agentmesh-dev/protocol": "workspace:^"
     "@types/better-sqlite3": "npm:^9.6.0"
     better-sqlite3: "npm:^13.2.0"
     drizzle-kit: "npm:^0.31.11"

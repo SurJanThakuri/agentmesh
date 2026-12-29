@@ -10,8 +10,8 @@ import {
   type Agent,
   type AgentCapability,
   type Task,
-} from "@agentmesh/protocol";
-import { AgentMeshError, createBrief, DomainError, type AgentMeshClient } from "@agentmesh/sdk";
+} from "@agentmesh-dev/protocol";
+import { AgentMeshError, createBrief, DomainError, type AgentMeshClient } from "@agentmesh-dev/sdk";
 import { McpServer, type CallToolResult } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import manifest from "../package.json" with { type: "json" };

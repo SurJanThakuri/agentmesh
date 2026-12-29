@@ -1,4 +1,4 @@
-import type { WorkspaceStatus } from "@agentmesh/protocol";
+import type { WorkspaceStatus } from "@agentmesh-dev/protocol";
 
 /**
  * The status a workspace should have, given what is actually on disk.

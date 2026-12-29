@@ -5,7 +5,7 @@ import {
   type Project,
   type UpdateProjectInput,
   type Uuid,
-} from "@agentmesh/protocol";
+} from "@agentmesh-dev/protocol";
 import {
   found,
   parse,

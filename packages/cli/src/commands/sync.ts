@@ -5,7 +5,7 @@ import {
   type AgentMeshClient,
   type QueuedOperation,
   type SyncReport,
-} from "@agentmesh/sdk";
+} from "@agentmesh-dev/sdk";
 import type { App } from "../app.js";
 import { CliError, EXIT } from "../errors.js";
 import { fields, short, table } from "../output.js";

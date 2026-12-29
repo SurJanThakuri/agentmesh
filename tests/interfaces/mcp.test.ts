@@ -1,6 +1,6 @@
-import { createAgentServer } from "@agentmesh/mcp";
-import type { AgentCapability } from "@agentmesh/protocol";
-import { initProject, openProject } from "@agentmesh/sdk";
+import { createAgentServer } from "@agentmesh-dev/mcp";
+import type { AgentCapability } from "@agentmesh-dev/protocol";
+import { initProject, openProject } from "@agentmesh-dev/sdk";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { describe, expect, it, onTestFinished } from "vitest";

@@ -1,14 +1,29 @@
 # Releasing
 
-For maintainers. Nothing has been released yet, and **the release workflow has never run**.
+For maintainers. **The release workflow has never run.**
 
-## Before the first release
+## The first release
 
-1. Choose a license. Add a `LICENSE` file to every package, and `"license"` to every `package.json`.
-2. Create or join the `@agentmesh` organization on npm, or rename the packages if it is not available.
-3. In GitHub, create an environment named `npm`, and restrict it to tags that start with `v`.
-4. On npm, add this repository, `release.yml` and the environment `npm` as a [trusted publisher](https://docs.npmjs.com/trusted-publishers) for each package. We have not confirmed that npm allows this for a package that does not exist yet. If it does not, publish the first version by hand.
-5. Remove `"private": true` from every package. Until then, Yarn refuses to publish them.
+npm can recognize the release workflow only for packages that exist, so a maintainer uploads the first version. You need an npm account with two-factor authentication.
+
+1. On npm, create the free organization `agentmesh-dev`.
+2. Make the GitHub repository public. Everything in its history then becomes visible, including the names and email addresses in commits.
+3. In a clean checkout of the commit to release:
+
+   ```sh
+   yarn install --immutable
+   yarn release:check v0.6.0
+   yarn check
+   yarn npm login
+   yarn workspaces foreach --all --topological --no-private npm publish --staged --access public --tolerate-republish
+   ```
+
+   Until they are approved, npm shows only an empty version `0.0.0-stage` of each package.
+
+4. Approve them as described below, and try `npm install --global @agentmesh-dev/cli` on another computer.
+5. In GitHub, create an environment named `npm`, and restrict it to tags that start with `v`.
+6. In the settings of each package on npm, add a [trusted publisher](https://docs.npmjs.com/trusted-publishers): this repository, `release.yml` and the environment `npm`. Allow only staged publishing. npm removes it if it is not used within two days, so do this shortly before the next release, or add it again.
+7. Tag the released commit `v0.6.0`, and push the tag. The workflow skips versions that npm already has.
 
 ## Each release
 

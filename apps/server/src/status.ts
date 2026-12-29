@@ -1,4 +1,4 @@
-import type { AgentMeshError, DomainErrorCode } from "@agentmesh/core";
+import type { AgentMeshError, DomainErrorCode } from "@agentmesh-dev/core";
 import type { ServerErrorCode } from "./errors.js";
 
 const STATUS: Partial<Record<DomainErrorCode | ServerErrorCode, number>> = {

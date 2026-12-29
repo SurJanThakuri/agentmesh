@@ -1,4 +1,4 @@
-import { pathPatternSchema } from "@agentmesh/protocol";
+import { pathPatternSchema } from "@agentmesh-dev/protocol";
 import { expect, it } from "vitest";
 
 it.each([

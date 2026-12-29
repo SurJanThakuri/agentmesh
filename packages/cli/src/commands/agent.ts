@@ -1,5 +1,5 @@
-import type { AgentCapability } from "@agentmesh/sdk";
-import { agentCapabilitySchema } from "@agentmesh/protocol";
+import type { AgentCapability } from "@agentmesh-dev/sdk";
+import { agentCapabilitySchema } from "@agentmesh-dev/protocol";
 import { Option, type Command } from "commander";
 import { pickAgent, type App } from "../app.js";
 import { fields, list, short } from "../output.js";

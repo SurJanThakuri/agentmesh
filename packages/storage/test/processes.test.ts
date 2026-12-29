@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { Worker } from "node:worker_threads";
 import { expect, it } from "vitest";
-import { openStorage } from "@agentmesh/storage";
+import { openStorage } from "@agentmesh-dev/storage";
 import { localProject, setup, temporaryDatabase, withCode } from "./support.js";
 
 const fixtures = join(import.meta.dirname, "fixtures");
@@ -17,7 +17,7 @@ async function runTogether(fixture: string, path: string, count: number): Promis
   const results = await Promise.all(
     Array.from({ length: PROCESSES }, () =>
       promisify(execFile)(process.execPath, [
-        "--conditions=@agentmesh/source",
+        "--conditions=@agentmesh-dev/source",
         `--import=${pathToFileURL(join(fixtures, "run-from-source.js")).href}`,
         join(fixtures, fixture),
         path,

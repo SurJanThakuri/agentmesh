@@ -1,4 +1,4 @@
-import { AgentMeshError, DomainError, hasDependencyCycle } from "@agentmesh/core";
+import { AgentMeshError, DomainError, hasDependencyCycle } from "@agentmesh-dev/core";
 import {
   agentMeshEventSchema,
   importInputSchema,
@@ -10,7 +10,7 @@ import {
   type SyncResult,
   type SyncState,
   type Uuid,
-} from "@agentmesh/protocol";
+} from "@agentmesh-dev/protocol";
 import { and, eq, or } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { randomUUID } from "node:crypto";

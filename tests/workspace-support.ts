@@ -12,10 +12,10 @@ import {
   WorkspaceService,
   type GitIntegration,
   type IntegrationSettings,
-} from "@agentmesh/core";
-import type { ConflictReport } from "@agentmesh/core";
-import { ShellCheckRunner } from "@agentmesh/git";
-import { openStorage } from "@agentmesh/storage";
+} from "@agentmesh-dev/core";
+import type { ConflictReport } from "@agentmesh-dev/core";
+import { ShellCheckRunner } from "@agentmesh-dev/git";
+import { openStorage } from "@agentmesh-dev/storage";
 import { onTestFinished } from "vitest";
 import { cli, commitAll, createRepository, temporaryDirectory, write } from "./support.js";
 

@@ -3,7 +3,7 @@ import {
   type LocalUnitOfWork,
   type ReadRepositories,
   type SyncReport,
-} from "@agentmesh/core";
+} from "@agentmesh-dev/core";
 import {
   organizationRoleSchema,
   sharedProjectSchema,
@@ -11,7 +11,7 @@ import {
   type Project,
   type SharedProject,
   type Uuid,
-} from "@agentmesh/protocol";
+} from "@agentmesh-dev/protocol";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { openAny, openProject, type AgentMeshClient } from "./client.js";

@@ -10,7 +10,7 @@ import {
   openProject,
   startSyncWorker,
   type AgentMeshClient,
-} from "@agentmesh/sdk";
+} from "@agentmesh-dev/sdk";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { createRepository } from "../../../tests/support.js";
 import { createNetwork, type Network } from "./network.js";

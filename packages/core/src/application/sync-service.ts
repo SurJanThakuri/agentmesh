@@ -1,5 +1,5 @@
-import type { SyncOperation, Uuid } from "@agentmesh/protocol";
-import { MAX_SYNC_OPERATIONS } from "@agentmesh/protocol";
+import type { SyncOperation, Uuid } from "@agentmesh-dev/protocol";
+import { MAX_SYNC_OPERATIONS } from "@agentmesh-dev/protocol";
 import { DomainError } from "../errors.js";
 import type { Clock } from "../runtime.js";
 import type {

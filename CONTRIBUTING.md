@@ -36,7 +36,7 @@ Put tests in `packages/<name>/test/**/*.test.ts` and import the package by name,
 
 ## Changing the database
 
-Edit `packages/storage/src/schema.ts`, run `yarn workspace @agentmesh/storage db:generate --name <change>`, and review the SQL. Add `STRICT` to new tables by hand. For the server, edit `apps/server/src/database/schema.ts` and use `@agentmesh/server` instead; add triggers by hand. Never edit a migration that has been released.
+Edit `packages/storage/src/schema.ts`, run `yarn workspace @agentmesh-dev/storage db:generate --name <change>`, and review the SQL. Add `STRICT` to new tables by hand. For the server, edit `apps/server/src/database/schema.ts` and use `@agentmesh-dev/server` instead; add triggers by hand. Never edit a migration that has been released.
 
 Upgrades are tested with real data from an older version: `packages/storage/test/fixtures/version-5.sql` for SQLite, and a test in `apps/server/test/program.test.ts` for PostgreSQL. When a release changes the tables, add the data of the version before it.
 

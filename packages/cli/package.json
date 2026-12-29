@@ -1,12 +1,16 @@
 {
-  "name": "@agentmesh/cli",
-  "version": "0.0.0",
-  "private": true,
+  "name": "@agentmesh-dev/cli",
+  "version": "0.6.0",
   "description": "The agentmesh command",
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/SurJanThakuri/agentmesh#readme",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/SurJanThakuri/agentmesh.git",
     "directory": "packages/cli"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "type": "module",
   "engines": {
@@ -19,10 +23,10 @@
     "build": "tsup"
   },
   "dependencies": {
-    "@agentmesh/adapters": "workspace:^",
-    "@agentmesh/mcp": "workspace:^",
-    "@agentmesh/protocol": "workspace:^",
-    "@agentmesh/sdk": "workspace:^",
+    "@agentmesh-dev/adapters": "workspace:^",
+    "@agentmesh-dev/mcp": "workspace:^",
+    "@agentmesh-dev/protocol": "workspace:^",
+    "@agentmesh-dev/sdk": "workspace:^",
     "commander": "^15.1.0"
   },
   "bin": {

@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { DomainError } from "@agentmesh/core";
-import type { OrganizationRole, ProjectRole, SharedProject, Uuid } from "@agentmesh/protocol";
+import { DomainError } from "@agentmesh-dev/core";
+import type { OrganizationRole, ProjectRole, SharedProject, Uuid } from "@agentmesh-dev/protocol";
 import { and, eq, gt, isNull, type InferSelectModel } from "drizzle-orm";
 import type { Transaction } from "./database/database.js";
 import {

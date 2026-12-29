@@ -1,5 +1,5 @@
-# @agentmesh/core
+# @agentmesh-dev/core
 
-The coordination rules of AgentMesh. An internal part that can change at any time. Use `@agentmesh/sdk` or `@agentmesh/cli` instead.
+The coordination rules of AgentMesh. An internal part that can change at any time. Use `@agentmesh-dev/sdk` or `@agentmesh-dev/cli` instead.
 
 Part of [AgentMesh](https://github.com/SurJanThakuri/agentmesh), which coordinates several coding agents in one Git repository. It is pre-release software.

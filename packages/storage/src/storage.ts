@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import type { LocalUnitOfWork } from "@agentmesh/core";
+import type { LocalUnitOfWork } from "@agentmesh-dev/core";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { openDatabase, type SqliteDatabase } from "./database.js";
 import { StorageError, translateError } from "./errors.js";

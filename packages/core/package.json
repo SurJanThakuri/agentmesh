@@ -1,12 +1,16 @@
 {
-  "name": "@agentmesh/core",
-  "version": "0.0.0",
-  "private": true,
+  "name": "@agentmesh-dev/core",
+  "version": "0.6.0",
   "description": "AgentMesh domain core: domain rules and ports, with no infrastructure",
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/SurJanThakuri/agentmesh#readme",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/SurJanThakuri/agentmesh.git",
     "directory": "packages/core"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "type": "module",
   "engines": {
@@ -15,7 +19,7 @@
   "sideEffects": false,
   "exports": {
     ".": {
-      "@agentmesh/source": "./src/index.ts",
+      "@agentmesh-dev/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     }
@@ -27,6 +31,6 @@
     "build": "tsup"
   },
   "dependencies": {
-    "@agentmesh/protocol": "workspace:^"
+    "@agentmesh-dev/protocol": "workspace:^"
   }
 }

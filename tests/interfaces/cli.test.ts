@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import type { Agent, Integration, Task, Workspace } from "@agentmesh/sdk";
+import type { Agent, Integration, Task, Workspace } from "@agentmesh-dev/sdk";
 import { describe, expect, it } from "vitest";
 import { commitAll, createRepository, git, write } from "../support.js";
 import { runProcess, setupCli } from "./support.js";

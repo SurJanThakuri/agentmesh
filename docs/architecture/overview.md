@@ -37,4 +37,4 @@ Most tests run from source, with real Git repositories, SQLite files and a priva
 
 ## Package exports
 
-Each package exposes a single `"."` entry. The custom `@agentmesh/source` export condition points to TypeScript source and is used only by this repository's type checker and tests. Everything else resolves to `dist`.
+Each package exposes a single `"."` entry. The custom `@agentmesh-dev/source` export condition points to TypeScript source and is used only by this repository's type checker and tests. Everything else resolves to `dist`.

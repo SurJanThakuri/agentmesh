@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { agentMeshEventSchema } from "@agentmesh/protocol";
+import { agentMeshEventSchema } from "@agentmesh-dev/protocol";
 
 const event = {
   id: "3f0c8a52-7b1e-4c8e-9d55-0a6c1f1b2e34",

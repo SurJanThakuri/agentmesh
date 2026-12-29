@@ -36,7 +36,7 @@ An agent without MCP can follow a brief that uses commands:
 agentmesh task brief 3f2a --agent ada
 ```
 
-The commands in it are written as `agentmesh ...`, so that name must work in the agent's shell. AgentMesh is not published yet, so this needs an alias or a small script.
+The commands in it are written as `agentmesh ...`, so that name must work in the agent's shell. Installing `@agentmesh-dev/cli` globally provides it.
 
 ## Staying active
 

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { UtcTimestamp, Uuid } from "@agentmesh/protocol";
+import type { UtcTimestamp, Uuid } from "@agentmesh-dev/protocol";
 
 /** Source of the current time, injected so that domain logic stays deterministic in tests. */
 export interface Clock {

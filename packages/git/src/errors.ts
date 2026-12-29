@@ -1,4 +1,4 @@
-import { AgentMeshError } from "@agentmesh/core";
+import { AgentMeshError } from "@agentmesh-dev/core";
 
 export type GitErrorCode =
   | "GIT_NOT_FOUND"

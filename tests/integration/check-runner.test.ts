@@ -1,7 +1,7 @@
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { ShellCheckRunner } from "@agentmesh/git";
+import { ShellCheckRunner } from "@agentmesh-dev/git";
 import { describe, expect, it, vi } from "vitest";
 import { temporaryDirectory } from "../support.js";
 

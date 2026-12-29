@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
-import { randomIdGenerator, systemClock } from "@agentmesh/core";
-import { utcTimestampSchema, uuidSchema } from "@agentmesh/protocol";
+import { randomIdGenerator, systemClock } from "@agentmesh-dev/core";
+import { utcTimestampSchema, uuidSchema } from "@agentmesh-dev/protocol";
 
 it("systemClock produces protocol-valid timestamps", () => {
   expect(utcTimestampSchema.safeParse(systemClock.now()).success).toBe(true);
