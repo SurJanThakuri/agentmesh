@@ -1,4 +1,4 @@
-import { cpSync, existsSync, rmSync } from "node:fs";
+import { existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import {
   initProject,
@@ -14,6 +14,7 @@ import {
   temporaryDirectory,
   withCode,
   write,
+  copyDirectory,
 } from "../support.js";
 
 function closeLater(client: AgentMeshClient): AgentMeshClient {
@@ -84,7 +85,7 @@ describe("opening a project", () => {
     const root = createRepository();
     await (await initProject({ directory: root })).close();
     const copy = join(temporaryDirectory(), "copy");
-    cpSync(root, copy, { recursive: true });
+    copyDirectory(root, copy);
     await expect(open(copy)).rejects.toThrow(withCode("PROJECT_MOVED"));
   });
 

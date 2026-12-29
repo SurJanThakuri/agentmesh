@@ -1,9 +1,10 @@
 import { execFileSync } from "node:child_process";
 import {
   appendFileSync,
-  cpSync,
+  copyFileSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   realpathSync,
   rmSync,
   symlinkSync,
@@ -42,6 +43,16 @@ export function commitAll(directory: string, message: string): string {
   return git(directory, "rev-parse", "HEAD");
 }
 
+/** `cpSync` in Node 22 writes to the wrong place on Windows if a path has an accent. */
+export function copyDirectory(from: string, to: string): void {
+  mkdirSync(to, { recursive: true });
+  for (const entry of readdirSync(from, { withFileTypes: true })) {
+    const [source, target] = [join(from, entry.name), join(to, entry.name)];
+    if (entry.isDirectory()) copyDirectory(source, target);
+    else copyFileSync(source, target);
+  }
+}
+
 let template: string | undefined;
 afterAll(() => {
   if (template !== undefined) rmSync(template, { recursive: true, force: true });
@@ -52,7 +63,7 @@ export function createRepository(): string {
   // Starting Git is slow on Windows, so set up one repository per test file and copy it.
   template ??= createTemplate();
   const root = join(temporaryDirectory(), "repo");
-  cpSync(template, root, { recursive: true });
+  copyDirectory(template, root);
   return root;
 }
 
