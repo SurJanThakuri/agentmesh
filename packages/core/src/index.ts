@@ -19,6 +19,13 @@ export type {
   ServiceDependencies,
   UpdateContext,
 } from "./application/support.js";
+export { SyncService } from "./application/sync-service.js";
+export type {
+  PushReport,
+  SyncReport,
+  SyncServiceDependencies,
+  SyncStatus,
+} from "./application/sync-service.js";
 export { TaskService } from "./application/task-service.js";
 export { TaskWorkflowService } from "./application/task-workflow-service.js";
 export type { Claim, TaskWorkflowDependencies } from "./application/task-workflow-service.js";
@@ -45,5 +52,6 @@ export { AgentMeshError, DomainError } from "./errors.js";
 export type { DomainErrorCode } from "./errors.js";
 export type * from "./git.js";
 export type * from "./repositories.js";
+export type * from "./sync.js";
 export { randomIdGenerator, systemClock } from "./runtime.js";
 export type { Clock, IdGenerator } from "./runtime.js";

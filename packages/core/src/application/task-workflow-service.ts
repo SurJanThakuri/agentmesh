@@ -17,6 +17,7 @@ import {
   loadTask,
   parse,
   record,
+  requireLocalAuthority,
   revise,
   type EventBody,
   type OperationContext,
@@ -45,7 +46,8 @@ interface Operation {
  * Moves tasks through their lifecycle. Nothing here happens automatically: tasks become ready, and
  * abandoned claims are recovered, only when asked.
  *
- * Claims work only in local projects. Only the server can grant a claim on a shared task.
+ * In a shared project this covers only what an agent can do offline with a task it has claimed, and
+ * preparing tasks. Only the server can grant or end a claim, assign tasks and accept work.
  */
 export class TaskWorkflowService {
   readonly #dependencies: ServiceDependencies;
@@ -84,6 +86,7 @@ export class TaskWorkflowService {
   /** Reserves an unclaimed task for one agent, or for none. The agent must still claim it. */
   assign(taskId: Uuid, agentId: Uuid | null, context?: OperationContext): Promise<Task> {
     return this.#operate(taskId, context, async ({ repositories, project, task, now, save }) => {
+      requireLocalAuthority(project);
       if (task.status !== "backlog" && task.status !== "ready") {
         throw new DomainError("INVALID_TRANSITION", `A ${task.status} task cannot be reassigned`);
       }
@@ -101,9 +104,7 @@ export class TaskWorkflowService {
     const { ids } = this.#dependencies;
     return this.#operate(taskId, context, async (operation) => {
       const { repositories, project, task, now, save } = operation;
-      if (project.mode === "shared") {
-        throw new DomainError("SERVER_REQUIRED", "Only the server can grant a claim on this task");
-      }
+      requireLocalAuthority(project);
       await loadAgent(repositories, project, agentId);
       if (await repositories.assignments.getActive(taskId)) {
         throw new DomainError("ALREADY_CLAIMED", `Task ${taskId} is already claimed`);
@@ -138,9 +139,10 @@ export class TaskWorkflowService {
    * recovered the claim. Heartbeats are not recorded as events.
    */
   heartbeat(taskId: Uuid, agentId: Uuid): Promise<Assignment> {
-    return this.#operate(taskId, undefined, async (operation) =>
-      this.#renew(operation, await heldClaim(operation, agentId)),
-    );
+    return this.#operate(taskId, undefined, async (operation) => {
+      requireLocalAuthority(operation.project);
+      return this.#renew(operation, await heldClaim(operation, agentId));
+    });
   }
 
   /**
@@ -151,6 +153,9 @@ export class TaskWorkflowService {
     const { unitOfWork, clock } = this.#dependencies;
     return unitOfWork.write(async (repositories) => {
       const agent = found(await repositories.agents.get(agentId), "Agent", agentId);
+      requireLocalAuthority(
+        found(await repositories.projects.get(agent.projectId), "Project", agent.projectId),
+      );
       const now = clock.now();
       await repositories.agents.update(revise(agent, { lastSeenAt: now }, undefined));
       const renewed: Assignment[] = [];
@@ -195,7 +200,7 @@ export class TaskWorkflowService {
     return this.#operate(taskId, context, async (operation) => {
       await heldClaim(operation, agentId);
       const submitted = this.#transition(operation, { to: "review" });
-      return operation.save(submitted, statusChanged(operation.task, submitted));
+      return operation.save(submitted, statusChanged(operation.task, submitted, { agentId }));
     });
   }
 
@@ -203,6 +208,7 @@ export class TaskWorkflowService {
   async requestChanges(taskId: Uuid, reason: string, context?: OperationContext): Promise<Task> {
     const explanation = parse(reasonSchema, reason);
     return this.#operate(taskId, context, async (operation) => {
+      requireLocalAuthority(operation.project);
       if (operation.task.status !== "review") {
         throw new DomainError(
           "INVALID_TRANSITION",
@@ -212,13 +218,17 @@ export class TaskWorkflowService {
       const returned = this.#transition(operation, { to: "in_progress" });
       const assignment = await operation.repositories.assignments.getActive(taskId);
       if (assignment) await this.#renew(operation, assignment);
-      return operation.save(returned, statusChanged(operation.task, returned, explanation));
+      return operation.save(
+        returned,
+        statusChanged(operation.task, returned, { reason: explanation }),
+      );
     });
   }
 
   /** Accepts reviewed work. Tasks that waited for this one can then be marked ready. */
   complete(taskId: Uuid, context?: OperationContext): Promise<Task> {
     return this.#operate(taskId, context, async (operation) => {
+      requireLocalAuthority(operation.project);
       const completed = this.#transition(operation, { to: "completed" });
       await endClaim(operation, "completed");
       return operation.save(completed, {
@@ -231,6 +241,7 @@ export class TaskWorkflowService {
   /** The agent gives up a claim before starting. After starting, use `block`. */
   release(taskId: Uuid, agentId: Uuid, context?: OperationContext): Promise<Task> {
     return this.#operate(taskId, context, async (operation) => {
+      requireLocalAuthority(operation.project);
       await heldClaim(operation, agentId);
       const released = this.#transition(operation, { to: "ready" });
       await endClaim(operation, "released");
@@ -248,6 +259,7 @@ export class TaskWorkflowService {
 
   cancel(taskId: Uuid, context?: OperationContext): Promise<Task> {
     return this.#operate(taskId, context, async (operation) => {
+      requireLocalAuthority(operation.project);
       const cancelled = this.#transition(operation, { to: "cancelled" });
       await endClaim(operation, "released");
       return operation.save(cancelled, statusChanged(operation.task, cancelled));
@@ -262,6 +274,7 @@ export class TaskWorkflowService {
     const { unitOfWork, clock } = this.#dependencies;
     return unitOfWork.write(async (repositories) => {
       const project = found(await repositories.projects.get(projectId), "Project", projectId);
+      requireLocalAuthority(project);
       const now = clock.now();
       const recovered: Task[] = [];
       for (const { taskId, agentId, expiresAt } of await repositories.assignments.listActive(
@@ -276,7 +289,7 @@ export class TaskWorkflowService {
         } else {
           const ready = this.#transition(operation, { to: "ready" });
           await endClaim(operation, "expired");
-          recovered.push(await operation.save(ready, statusChanged(task, ready, reason)));
+          recovered.push(await operation.save(ready, statusChanged(task, ready, { reason })));
         }
       }
       return recovered;
@@ -316,10 +329,16 @@ export class TaskWorkflowService {
 
   async #block(operation: Operation, claim: AssignmentStatus, reason: string): Promise<Task> {
     const blocked = this.#transition(operation, { to: "blocked" });
+    const agentId = (await operation.repositories.assignments.getActive(blocked.id))?.agentId;
     await endClaim(operation, claim);
     return operation.save(blocked, {
       type: "task.blocked",
-      payload: { taskId: blocked.id, revision: blocked.revision, reason },
+      payload: {
+        taskId: blocked.id,
+        revision: blocked.revision,
+        reason,
+        ...(agentId !== undefined && { agentId }),
+      },
     });
   }
 
@@ -334,7 +353,11 @@ export class TaskWorkflowService {
   }
 }
 
-function statusChanged(before: Task, after: Task, reason?: string): EventBody {
+function statusChanged(
+  before: Task,
+  after: Task,
+  details: { reason?: string; agentId?: Uuid } = {},
+): EventBody {
   return {
     type: "task.status_changed",
     payload: {
@@ -342,7 +365,7 @@ function statusChanged(before: Task, after: Task, reason?: string): EventBody {
       revision: after.revision,
       from: before.status,
       to: after.status,
-      ...(reason !== undefined && { reason }),
+      ...details,
     },
   };
 }

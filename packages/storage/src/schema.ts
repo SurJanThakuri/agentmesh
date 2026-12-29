@@ -376,6 +376,8 @@ export const outbox = sqliteTable(
     attempts: integer().notNull().default(0),
     lastError: text("last_error"),
     createdAt: text("created_at").notNull(),
+    /** When someone read why it was rejected. */
+    dismissedAt: text("dismissed_at"),
   },
   (table) => [
     uniqueIndex("outbox_id_unique").on(table.id),
@@ -386,4 +388,19 @@ export const outbox = sqliteTable(
       .where(sql`status = 'pending'`),
     check("outbox_status_valid", oneOf(table.status, ["pending", "acknowledged", "rejected"])),
   ],
+);
+
+/** How far the local copy of a shared project has followed its server. */
+export const syncPositions = sqliteTable(
+  "sync_positions",
+  {
+    projectId: text("project_id")
+      .primaryKey()
+      .references(() => projects.id),
+    serverUrl: text("server_url").notNull(),
+    cursor: integer().notNull(),
+    needsCompleteState: integer("needs_complete_state", { mode: "boolean" }).notNull(),
+    lastSyncedAt: text("last_synced_at"),
+  },
+  (table) => [check("sync_positions_cursor_valid", sql`${table.cursor} >= 0`)],
 );

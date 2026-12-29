@@ -2,7 +2,7 @@
 
 The server lets several people share tasks. It is optional: a local project never needs it.
 
-> **Not connected yet.** The `agentmesh` command, SDK and MCP server still work only with local projects. Until Milestone 9 adds the client, the server can only be used through its [HTTP API](../api/server.md).
+To connect a project to it, see the [sharing guide](sharing.md). Organizations, invitations and access are managed through its [HTTP API](../api/server.md).
 
 It needs PostgreSQL. It has been tested with version 18. Build it from the repository with `yarn install` and `yarn build`.
 
@@ -38,4 +38,4 @@ Request limits are counted in memory, so each running server counts separately.
 
 ## What the server knows
 
-It stores names, tasks, agents, claims and history. It never receives source code, paths or workspaces. Titles and descriptions are stored as they are written, so keep secrets out of them.
+It stores names, tasks, agents, claims and history. It never receives source code, workspaces or their paths. Titles and descriptions are stored as they are written, so keep secrets out of them.

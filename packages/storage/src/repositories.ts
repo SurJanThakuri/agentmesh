@@ -1,8 +1,14 @@
-import { DomainError, type RecordedEvent, type Repositories } from "@agentmesh/core";
+import {
+  DomainError,
+  type RecordedEvent,
+  type Repositories,
+  type SyncStore,
+} from "@agentmesh/core";
 import type { AgentMeshEvent } from "@agentmesh/protocol";
 import { and, asc, desc, eq, getTableColumns, gt, ne, type InferSelectModel } from "drizzle-orm";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import { translateError } from "./errors.js";
+import { createSyncStore } from "./sync-store.js";
 import {
   assignments,
   agents,
@@ -25,22 +31,24 @@ type WithoutNulls<T> = Omit<T, NullableKeys<T>> & {
 };
 
 /** SQL uses NULL for a missing value; entities leave the property out. */
-function fromRow<T extends object>(row: T): WithoutNulls<T> {
+export function fromRow<T extends object>(row: T): WithoutNulls<T> {
   return Object.fromEntries(
     Object.entries(row).filter(([, value]) => value !== null),
   ) as WithoutNulls<T>;
 }
 
 /** The reverse, so that an update clears columns whose property is missing. */
-function toRow<T extends object>(columns: Record<string, unknown>, entity: T): T {
+export function toRow<T extends object>(columns: Record<string, unknown>, entity: T): T {
   const empty = Object.fromEntries(Object.keys(columns).map((name) => [name, null]));
   return { ...empty, ...entity };
 }
 
+export type LocalRepositories = Repositories & { sync: SyncStore };
+
 /**
  * @param connect returns the connection, or throws once the transaction has ended
  */
-export function createRepositories(connect: () => Connection): Repositories {
+export function createRepositories(connect: () => Connection): LocalRepositories {
   /** Runs a synchronous query as a promise, translating SQLite errors. */
   const query = <T>(run: (db: Connection) => T): Promise<T> =>
     new Promise((resolve, reject) => {
@@ -330,6 +338,8 @@ export function createRepositories(connect: () => Connection): Repositories {
             .all(),
         ),
     },
+
+    sync: createSyncStore(query),
   };
 }
 

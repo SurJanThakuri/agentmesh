@@ -66,7 +66,16 @@ export const agentMeshEventSchema = z.discriminatedUnion("type", [
   ),
   event("task.started", z.strictObject({ taskId: uuidSchema, revision, agentId: uuidSchema })),
   event("task.completed", z.strictObject({ taskId: uuidSchema, revision })),
-  event("task.blocked", z.strictObject({ taskId: uuidSchema, revision, reason: reasonSchema })),
+  event(
+    "task.blocked",
+    z.strictObject({
+      taskId: uuidSchema,
+      revision,
+      reason: reasonSchema,
+      /** Whose claim ended. */
+      agentId: uuidSchema.optional(),
+    }),
+  ),
   // Transitions that have no event of their own.
   event(
     "task.status_changed",
@@ -76,6 +85,8 @@ export const agentMeshEventSchema = z.discriminatedUnion("type", [
       from: taskStatusSchema,
       to: taskStatusSchema,
       reason: reasonSchema.optional(),
+      /** Set when an agent submits its work. */
+      agentId: uuidSchema.optional(),
     }),
   ),
   event("task.deleted", z.strictObject({ taskId: uuidSchema })),
@@ -123,6 +134,8 @@ export const agentMeshEventSchema = z.discriminatedUnion("type", [
     z.strictObject({ integrationId: uuidSchema, revision, resultCommit: z.string() }),
   ),
   event("integration.rolled_back", z.strictObject({ integrationId: uuidSchema, revision })),
+  // Only in the local history.
+  event("sync.connected", z.strictObject({ remoteProjectId: uuidSchema })),
   event("integration.cleaned_up", z.strictObject({ integrationId: uuidSchema, revision })),
 ]);
 export type AgentMeshEvent = z.infer<typeof agentMeshEventSchema>;

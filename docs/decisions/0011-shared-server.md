@@ -23,7 +23,6 @@
 
 ## Limits
 
-- No client uses the server yet.
 - Tested only with PostgreSQL 18 on Windows. It has not been tested under heavy load, or by a security review.
 - Users, organizations and projects cannot be deleted. Projects cannot move to another organization.
 - History grows without limit.

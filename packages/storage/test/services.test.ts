@@ -200,18 +200,33 @@ describe("events and outbox", () => {
     expect(page).toEqual(recorded.slice(3, 5));
   });
 
-  it("queues events for shared projects only", async () => {
+  it("queues exactly the changes that a shared project's server must check", async () => {
     const context = setup();
     await doEverything(context, localProject);
     expect(await pendingOf(context)).toEqual([]);
 
-    const projectId = await doEverything(context, {
+    const { projects, tasks, workflow, ownership } = context;
+    const { id: projectId } = await projects.create({
       ...sharedProject,
       repositoryRoot: "/work/shared",
     });
+    const first = await tasks.create({ projectId, title: "First" });
+    const second = await tasks.create({ projectId, title: "Second" });
+    await tasks.update(first.id, { title: "Changed" });
+    await tasks.addDependency(second.id, first.id);
+    await tasks.removeDependency(second.id, first.id);
+    await workflow.markReady(first.id);
+    await workflow.returnToBacklog(first.id);
+    // These concern only this machine.
+    await ownership.register({ taskId: first.id, pathPattern: "src/**", ownershipType: "shared" });
+    await projects.update(projectId, { name: "renamed" });
+
     const recorded = await eventsOf(context, projectId);
     const pending = await pendingOf(context);
-    expect(pending.map((item) => item.eventId)).toEqual(recorded.map(({ event }) => event.id));
+    const queued = recorded.filter(({ event }) => event.type.startsWith("task."));
+    expect(queued).toHaveLength(7);
+    expect(recorded).toHaveLength(10);
+    expect(pending.map((item) => item.eventId)).toEqual(queued.map(({ event }) => event.id));
   });
 
   it.each([

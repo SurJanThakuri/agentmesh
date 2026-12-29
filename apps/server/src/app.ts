@@ -1,15 +1,17 @@
 import type { ServerOptions } from "node:https";
-import { AgentMeshError, type DomainErrorCode } from "@agentmesh/core";
+import { AgentMeshError } from "@agentmesh/core";
 import rateLimit from "@fastify/rate-limit";
 import { DrizzleQueryError, sql } from "drizzle-orm";
 import Fastify, { type FastifyInstance } from "fastify";
 import { findUserByToken } from "./access.js";
 import type { Database } from "./database/database.js";
-import { ServerError, type ServerErrorCode } from "./errors.js";
+import { ServerError } from "./errors.js";
 import { Requests } from "./requests.js";
 import { addOrganizationRoutes } from "./routes/organizations.js";
 import { addProjectRoutes } from "./routes/projects.js";
+import { addSyncRoutes } from "./routes/sync.js";
 import { addTaskRoutes } from "./routes/tasks.js";
+import { statusOf } from "./status.js";
 
 export interface AppOptions {
   database: Database;
@@ -18,20 +20,6 @@ export interface AppOptions {
   logLevel: string;
   tls?: Pick<ServerOptions, "cert" | "key"> | undefined;
 }
-
-const STATUS: Partial<Record<DomainErrorCode | ServerErrorCode, number>> = {
-  VALIDATION_FAILED: 400,
-  DEPENDENCY_CYCLE: 400,
-  INVITATION_INVALID: 400,
-  UNAUTHENTICATED: 401,
-  FORBIDDEN: 403,
-  NOT_FOUND: 404,
-  IDEMPOTENCY_KEY_REUSED: 422,
-  RATE_LIMITED: 429,
-  UNAVAILABLE: 503,
-};
-/** Any other expected failure means that the request does not fit the current state. */
-const CONFLICT = 409;
 
 export async function createApp(options: AppOptions): Promise<FastifyInstance> {
   const { database, requestsPerMinute, behindProxy, logLevel, tls } = options;
@@ -48,8 +36,9 @@ export async function createApp(options: AppOptions): Promise<FastifyInstance> {
     let code = "INTERNAL_ERROR";
     let message = "An unexpected error occurred";
     if (error instanceof AgentMeshError) {
-      ({ code, message } = error as AgentMeshError);
-      status = STATUS[code as DomainErrorCode] ?? CONFLICT;
+      const known = error as AgentMeshError;
+      ({ code, message } = known);
+      status = statusOf(known);
     } else if ("statusCode" in error && Number(error.statusCode) < 500) {
       status = Number(error.statusCode);
       code = "REQUEST_INVALID";
@@ -97,6 +86,7 @@ export async function createApp(options: AppOptions): Promise<FastifyInstance> {
       addOrganizationRoutes(api, requests);
       addProjectRoutes(api, requests);
       addTaskRoutes(api, requests);
+      addSyncRoutes(api, requests);
       done();
     },
     { prefix: "/api/v1" },

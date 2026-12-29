@@ -10,6 +10,7 @@ export type CliErrorCode =
   | "CONFIRMATION_REQUIRED"
   | "DECLINED"
   | "AMBIGUOUS"
+  | "CHANGE_REJECTED"
   | Extract<
       DomainErrorCode,
       "NOT_FOUND" | "VALIDATION_FAILED" | "INVALID_TRANSITION" | "ALREADY_EXISTS"
@@ -31,10 +32,13 @@ export const EXIT = {
   interrupted: 130,
 } as const;
 
-const usage: ReadonlySet<string> = new Set<DomainErrorCode | GitErrorCode | CliErrorCode>([
+const usage: ReadonlySet<string> = new Set<
+  DomainErrorCode | GitErrorCode | ClientErrorCode | CliErrorCode
+>([
   "VALIDATION_FAILED",
   "DEPENDENCY_CYCLE",
   "GIT_INVALID_BRANCH_NAME",
+  "SERVER_ADDRESS_INVALID",
   "AMBIGUOUS",
 ]);
 const notFound: ReadonlySet<string> = new Set<DomainErrorCode | GitErrorCode>([
@@ -46,6 +50,9 @@ const setup: ReadonlySet<string> = new Set<ClientErrorCode | GitErrorCode | Stor
   "CONFIG_INVALID",
   "PROJECT_MOVED",
   "UNSAFE_LOCATION",
+  "NOT_CONNECTED",
+  "NOT_LOGGED_IN",
+  "CREDENTIALS_INVALID",
   "GIT_NOT_FOUND",
   "NOT_A_REPOSITORY",
   "GIT_COMMAND_FAILED",
@@ -59,12 +66,22 @@ const setup: ReadonlySet<string> = new Set<ClientErrorCode | GitErrorCode | Stor
   "STORAGE_SCHEMA_TOO_NEW",
 ]);
 
+/** The connection to a server does not work. These come from the server or the SDK. */
+const connection: ReadonlySet<string> = new Set([
+  "SERVER_UNREACHABLE",
+  "SERVER_FAILED",
+  "RESPONSE_INVALID",
+  "UNAUTHENTICATED",
+  "UNAVAILABLE",
+  "INTERNAL_ERROR",
+]);
+
 export function describeError(error: unknown): { code: string; message: string; exit: number } {
   if (error instanceof AgentMeshError) {
     const { code, message } = error as AgentMeshError;
     if (usage.has(code)) return { code, message, exit: EXIT.usage };
     if (notFound.has(code)) return { code, message, exit: EXIT.notFound };
-    if (setup.has(code)) return { code, message, exit: EXIT.setup };
+    if (setup.has(code) || connection.has(code)) return { code, message, exit: EXIT.setup };
     return { code, message, exit: EXIT.refused };
   }
   const message = error instanceof Error ? error.message : String(error);

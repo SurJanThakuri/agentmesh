@@ -21,6 +21,8 @@ export interface AgentServerOptions {
   agent: Agent;
   /** Receives unexpected failures, which the agent sees only as an internal error. */
   onError: (error: Error) => void;
+  /** Called after a tool may have changed something that a shared project's server must know. */
+  onChange?: () => void;
 }
 
 const INSTRUCTIONS = `AgentMesh coordinates several agents working on one repository.
@@ -40,7 +42,12 @@ const pageInput = {
 };
 
 /** Tools for one agent. None can approve or apply an integration, run checks or delete work. */
-export function createAgentServer({ client, agent, onError }: AgentServerOptions): McpServer {
+export function createAgentServer({
+  client,
+  agent,
+  onError,
+  onChange,
+}: AgentServerOptions): McpServer {
   const { project, tasks, workflow, workspaces, ownership, conflicts, integrations } = client;
   const agentId = agent.id;
   const context = { actorId: agentId };
@@ -54,7 +61,16 @@ export function createAgentServer({ client, agent, onError }: AgentServerOptions
   async function extendClaims(): Promise<void> {
     if (Date.now() - renewedAt < RENEWAL_INTERVAL_MS) return;
     renewedAt = Date.now();
-    await workflow.heartbeatAgent(agentId);
+    if (project.mode === "local") {
+      await workflow.heartbeatAgent(agentId);
+      return;
+    }
+    // Local work must go on, without waiting, when the server cannot be reached.
+    void workflow.heartbeatAgent(agentId).catch((error: unknown) => {
+      if (!(error instanceof AgentMeshError)) {
+        onError(error instanceof Error ? error : new Error(String(error)));
+      }
+    });
   }
 
   /** Offers a tool if the agent has the capability, which is checked again on every call. */
@@ -82,6 +98,7 @@ export function createAgentServer({ client, agent, onError }: AgentServerOptions
           }
           await extendClaims();
           const result = await run(args as z.output<S>);
+          if (!readOnly) onChange?.();
           return { content: [{ type: "text", text: JSON.stringify(result) }] };
         } catch (error) {
           if (error instanceof AgentMeshError) {

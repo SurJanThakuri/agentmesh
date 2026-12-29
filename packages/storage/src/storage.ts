@@ -1,12 +1,12 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import type { Repositories, UnitOfWork } from "@agentmesh/core";
+import type { LocalUnitOfWork } from "@agentmesh/core";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { openDatabase, type SqliteDatabase } from "./database.js";
 import { StorageError, translateError } from "./errors.js";
-import { createRepositories } from "./repositories.js";
+import { createRepositories, type LocalRepositories } from "./repositories.js";
 
 export interface Storage {
-  unitOfWork: UnitOfWork;
+  unitOfWork: LocalUnitOfWork;
   /** Waits for work already queued, then releases the database file. Safe to call twice. */
   close(): Promise<void>;
 }
@@ -22,7 +22,7 @@ export function openStorage(path: string): Storage {
   return { unitOfWork, close: () => unitOfWork.close() };
 }
 
-class SqliteUnitOfWork implements UnitOfWork {
+class SqliteUnitOfWork implements LocalUnitOfWork {
   readonly #database: SqliteDatabase;
   readonly #insideTransaction = new AsyncLocalStorage<true>();
   /** Settles when all queued work has finished. Never rejects. */
@@ -33,11 +33,11 @@ class SqliteUnitOfWork implements UnitOfWork {
     this.#database = database;
   }
 
-  read<T>(work: (repositories: Repositories) => Promise<T>): Promise<T> {
+  read<T>(work: (repositories: LocalRepositories) => Promise<T>): Promise<T> {
     return this.#enqueue("BEGIN DEFERRED", work);
   }
 
-  write<T>(work: (repositories: Repositories) => Promise<T>): Promise<T> {
+  write<T>(work: (repositories: LocalRepositories) => Promise<T>): Promise<T> {
     // Take the write lock at once, so a competing writer waits here and not midway through.
     return this.#enqueue("BEGIN IMMEDIATE", work);
   }
@@ -50,7 +50,7 @@ class SqliteUnitOfWork implements UnitOfWork {
   }
 
   /** The connection holds one transaction at a time, so work runs strictly in turn. */
-  #enqueue<T>(begin: string, work: (repositories: Repositories) => Promise<T>): Promise<T> {
+  #enqueue<T>(begin: string, work: (repositories: LocalRepositories) => Promise<T>): Promise<T> {
     if (this.#insideTransaction.getStore()) {
       // Waiting for the outer work, which is waiting for this, would never finish.
       return Promise.reject(new Error("A unit of work cannot start another unit of work"));
@@ -65,7 +65,10 @@ class SqliteUnitOfWork implements UnitOfWork {
     return result;
   }
 
-  async #transact<T>(begin: string, work: (repositories: Repositories) => Promise<T>): Promise<T> {
+  async #transact<T>(
+    begin: string,
+    work: (repositories: LocalRepositories) => Promise<T>,
+  ): Promise<T> {
     const connection = drizzle(this.#database);
     let active = true;
     const repositories = createRepositories(() => {

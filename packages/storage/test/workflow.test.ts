@@ -3,6 +3,7 @@ import { openStorage } from "@agentmesh/storage";
 import { describe, expect, it, onTestFinished } from "vitest";
 import {
   createServices,
+  setup as createLocalServices,
   LEASE_MS,
   localProject,
   missingId,
@@ -11,7 +12,7 @@ import {
   withCode,
 } from "./support.js";
 
-async function setup(project: typeof localProject | typeof sharedProject = localProject) {
+async function setup() {
   const storage = openStorage(temporaryDatabase());
   onTestFinished(() => storage.close());
   let offsetMs = 0;
@@ -19,7 +20,7 @@ async function setup(project: typeof localProject | typeof sharedProject = local
     now: () => new Date(Date.parse(systemClock.now()) + offsetMs).toISOString(),
   };
   const services = createServices(storage.unitOfWork, clock);
-  const { id: projectId } = await services.projects.create(project);
+  const { id: projectId } = await services.projects.create(localProject);
   const agent = await services.agents.register({ projectId, name: "one", provider: "p" });
   const other = await services.agents.register({ projectId, name: "two", provider: "p" });
   const createTask = async (title: string) =>
@@ -221,10 +222,26 @@ describe("assignment and claims", () => {
     await expect(workflow.claim(id, foreign.id)).rejects.toThrow(withCode("VALIDATION_FAILED"));
   });
 
-  it("never grants a claim on a shared task without the server", async () => {
-    const { tasks, workflow, agentId, createReadyTask } = await setup(sharedProject);
-    const id = await createReadyTask("t");
-    await expect(workflow.claim(id, agentId)).rejects.toThrow(withCode("SERVER_REQUIRED"));
+  it("leaves every decision about a shared task to the server", async () => {
+    const { projects, tasks, workflow, agents } = createLocalServices();
+    const { id: projectId } = await projects.create(sharedProject);
+    const { id } = await tasks.create({ projectId, title: "t" });
+    await workflow.markReady(id);
+    const decisions = [
+      () => workflow.claim(id, missingId),
+      () => workflow.assign(id, missingId),
+      () => workflow.release(id, missingId),
+      () => workflow.heartbeat(id, missingId),
+      () => workflow.requestChanges(id, "More"),
+      () => workflow.complete(id),
+      () => workflow.cancel(id),
+      () => workflow.recoverExpiredClaims(projectId),
+      () => tasks.delete(id),
+      () => agents.register({ projectId, name: "ada", provider: "test" }),
+    ];
+    for (const decide of decisions) {
+      await expect(decide(), decide.toString()).rejects.toThrow(withCode("SERVER_REQUIRED"));
+    }
     expect((await tasks.get(id)).status).toBe("ready");
   });
 });

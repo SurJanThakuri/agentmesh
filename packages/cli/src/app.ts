@@ -10,6 +10,8 @@ export interface Io {
   stderr: (text: string) => void;
   /** Missing when nobody can answer. */
   confirm: ((question: string) => Promise<boolean>) | undefined;
+  /** Asks without showing the answer, or reads standard input if nobody can answer. */
+  readSecret: (question: string) => Promise<string>;
 }
 
 export interface GlobalOptions {
@@ -41,15 +43,17 @@ export class App {
   /** Makes a Commander action from a function that needs the project. */
   project<A extends unknown[]>(
     run: (client: AgentMeshClient, ...args: A) => Promise<Result | undefined>,
+    { send = true }: { send?: boolean } = {},
   ): (...args: A) => Promise<void> {
-    return this.plain(async (...args: A) => {
+    return async (...args: A) => {
       const client = await openProject({ directory: this.directory });
       try {
-        return await run(client, ...args);
+        await this.plain(() => run(client, ...args))();
+        if (send) await this.#sendChanges(client);
       } finally {
         await client.close();
       }
-    });
+    };
   }
 
   plain<A extends unknown[]>(
@@ -65,6 +69,26 @@ export class App {
           : `${clean(result.text).trimEnd()}\n`,
       );
     };
+  }
+
+  readSecret(question: string): Promise<string> {
+    return this.#io.readSecret(question);
+  }
+
+  /** In a shared project, tells the server at once if possible. Changes are already safe here. */
+  async #sendChanges(client: AgentMeshClient): Promise<void> {
+    if ((await client.sync.status()).pending === 0) return;
+    let rejected;
+    try {
+      ({ rejected } = await client.sync.run());
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      this.notice(`Saved here, but not sent to the server yet: ${reason}`);
+      return;
+    }
+    if (rejected.length === 0) return;
+    const reasons = rejected.map(({ lastError = "" }) => lastError).join("; ");
+    throw new CliError("CHANGE_REJECTED", `The server rejected this change: ${reasons}`);
   }
 
   /** Something to read before answering a question. Left out of JSON output. */

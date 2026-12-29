@@ -93,4 +93,12 @@ If several agents claim a task at the same time, exactly one gets it and the oth
 
 ### Events
 
-`GET /sync/pull?projectId=…&cursor=0&limit=100` returns `{ events, cursor, hasMore }`. Pass the returned `cursor` to the next request. Events come in the order they were committed, and none appears later before a cursor that you already have. `GET /projects/:id/events` returns the same.
+`GET /sync/pull?projectId=…&cursor=0&limit=100` returns `{ events, cursor, hasMore, state }`. Pass the returned `cursor` to the next request. Events come in the order they were committed, and none appears later before a cursor that you already have. `GET /projects/:id/events` returns the same without `state`.
+
+The last page has `state`: the current tasks that the events concern, or all with `complete=true`, their dependencies, and all agents and active claims. Tasks in `taskIds` that are missing from `tasks` were deleted.
+
+### Sending changes
+
+`POST /sync/push` with `{ projectId, operations: [{ key, event }] }` repeats up to 100 changes that a client made to its own copy, in order, each in its own transaction. It returns `{ results: [{ key, status, code?, message? }] }`, where `status` is `acknowledged` or `rejected`. Repeating a `key` has no further effect. Only changes that are [possible offline](../guides/sharing.md#what-works-offline) are accepted.
+
+`POST /projects/:id/import` with `{ agents, tasks, dependencies }` fills an empty project (maintainers).

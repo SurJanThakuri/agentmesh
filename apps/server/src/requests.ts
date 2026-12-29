@@ -11,7 +11,13 @@ import {
   type Repositories,
   type UnitOfWork,
 } from "@agentmesh/core";
-import { uuidSchema, type ProjectRole, type SharedProject, type Uuid } from "@agentmesh/protocol";
+import {
+  uuidSchema,
+  type ProjectRole,
+  type SharedProject,
+  type SyncOperation,
+  type Uuid,
+} from "@agentmesh/protocol";
 import { and, eq } from "drizzle-orm";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
@@ -114,32 +120,30 @@ export class Requests {
         void reply.status(status);
         return response;
       }
+      const description = [request.method, request.url, request.body ?? null];
+      const answer = await once(tx, { userId: user.id, key, description, status }, run);
+      void reply.status(answer.status);
+      if (answer.replayed) void reply.header("idempotency-replayed", "true");
+      return answer.response;
+    });
+  }
 
-      const requestHash = createHash("sha256")
-        .update(JSON.stringify([request.method, request.url, request.body ?? null]))
-        .digest("hex");
-      // If the same request is running right now, this waits until it has finished.
-      const [added] = await tx
-        .insert(idempotencyKeys)
-        .values({ userId: user.id, key, requestHash, createdAt: new Date().toISOString() })
-        .onConflictDoNothing()
-        .returning({ key: idempotencyKeys.key });
-      const row = and(eq(idempotencyKeys.userId, user.id), eq(idempotencyKeys.key, key));
-      if (!added) {
-        const [earlier] = await tx.select().from(idempotencyKeys).where(row);
-        if (earlier?.requestHash !== requestHash) {
-          throw new ServerError(
-            "IDEMPOTENCY_KEY_REUSED",
-            "This Idempotency-Key was used for a different request",
-          );
-        }
-        void reply.status(earlier.status ?? status).header("idempotency-replayed", "true");
-        return earlier.response;
-      }
-      const response = await run();
-      await tx.update(idempotencyKeys).set({ status, response }).where(row);
-      void reply.status(status);
-      return response;
+  /** One of several changes in a request. Each is a transaction of its own. */
+  writeOperation(
+    request: FastifyRequest,
+    projectId: Uuid,
+    operation: SyncOperation,
+    work: (scope: ProjectScope) => Promise<void>,
+  ): Promise<void> {
+    const user = userOf(request);
+    return this.#database.write(async (tx) => {
+      const scope = await lockProject(tx, user, projectId, "contributor");
+      const { key } = operation;
+      const description = ["sync", projectId, operation];
+      await once(tx, { userId: user.id, key, description, status: 200 }, async () => {
+        await work(scope);
+        return {};
+      });
     });
   }
 
@@ -167,17 +171,61 @@ export class Requests {
     status = 200,
   ): Promise<unknown> {
     const user = userOf(request);
-    const authorize = async (tx: Transaction) => {
-      const projectId = await resolve(tx, target);
-      await tx
-        .select({ id: projects.id })
-        .from(projects)
-        .where(eq(projects.id, projectId))
-        .for("no key update");
-      return createScope(tx, user, await requireAccess(tx, user, projectId, target, required));
-    };
-    return this.write(request, reply, authorize, work, status);
+    return this.write(
+      request,
+      reply,
+      (tx) => lockProject(tx, user, target, required),
+      work,
+      status,
+    );
   }
+}
+
+async function lockProject(
+  tx: Transaction,
+  user: User,
+  target: Target,
+  required: ProjectRole,
+): Promise<ProjectScope> {
+  const projectId = await resolve(tx, target);
+  await tx
+    .select({ id: projects.id })
+    .from(projects)
+    .where(eq(projects.id, projectId))
+    .for("no key update");
+  return createScope(tx, user, await requireAccess(tx, user, projectId, target, required));
+}
+
+/** Runs a change unless the same user already made it with the same key. */
+async function once(
+  tx: Transaction,
+  request: { userId: Uuid; key: string; description: unknown; status: number },
+  run: () => Promise<unknown>,
+): Promise<{ status: number; response: unknown; replayed: boolean }> {
+  const { userId, key, status } = request;
+  const requestHash = createHash("sha256")
+    .update(JSON.stringify(request.description))
+    .digest("hex");
+  // If the same request is running right now, this waits until it has finished.
+  const [added] = await tx
+    .insert(idempotencyKeys)
+    .values({ userId, key, requestHash, createdAt: new Date().toISOString() })
+    .onConflictDoNothing()
+    .returning({ key: idempotencyKeys.key });
+  const row = and(eq(idempotencyKeys.userId, userId), eq(idempotencyKeys.key, key));
+  if (!added) {
+    const [earlier] = await tx.select().from(idempotencyKeys).where(row);
+    if (earlier?.requestHash !== requestHash) {
+      throw new ServerError(
+        "IDEMPOTENCY_KEY_REUSED",
+        "This Idempotency-Key was used for a different request",
+      );
+    }
+    return { status: earlier.status ?? status, response: earlier.response, replayed: true };
+  }
+  const response = await run();
+  await tx.update(idempotencyKeys).set({ status, response }).where(row);
+  return { status, response, replayed: false };
 }
 
 async function resolve(tx: Transaction, target: Target): Promise<Uuid> {

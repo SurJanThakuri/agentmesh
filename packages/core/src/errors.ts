@@ -26,6 +26,8 @@ export type DomainErrorCode =
   | "NOT_ASSIGNED"
   | "CLAIM_NOT_HELD"
   | "SERVER_REQUIRED"
+  | "NOT_SHARED"
+  | "CHANGES_PENDING"
   | "IN_USE"
   | "PLAN_OUTDATED"
   | "ROLLBACK_UNSAFE"

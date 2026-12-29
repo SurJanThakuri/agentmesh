@@ -33,6 +33,8 @@ agentmesh task complete 3f2a
 
 `agentmesh <command> --help` lists all options. Commands that act for an agent also read its name from `AGENTMESH_AGENT`.
 
+To work on the same tasks from several machines, see [sharing a project](sharing.md).
+
 ## Settings
 
 `.agentmesh/config.json` is meant to be committed. The rest of `.agentmesh` stays on this machine. Unknown settings are errors.
@@ -47,6 +49,7 @@ agentmesh task complete 3f2a
 | `integration.checks`              | `[]`                    | Shell commands, run in order in a fresh checkout. Install dependencies first  |
 | `integration.checkTimeoutMinutes` | `15`                    | For each command                                                              |
 | `integration.allowedSecrets`      | `[]`                    | Names of secret-looking environment variables that checks may see, not values |
+| `sync`                            | none                    | The server and its project, set by `agentmesh sync connect`                   |
 
 > **Checks run agents' code with your permissions, before anyone approves it, and without a sandbox.** Read the changes first. `integrate validate` shows them and asks; `--yes` skips the question.
 

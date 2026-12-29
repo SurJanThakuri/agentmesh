@@ -85,6 +85,7 @@ async function showStatus(client: AgentMeshClient) {
   const { project, tasks, agents, workspaces, conflicts, integrations } = client;
   const { id } = project;
   const open = await conflicts.list(id, { status: "open" });
+  const { position, pending, rejected } = await client.sync.status();
   const data = {
     project: { id, name: project.name, defaultBranch: project.defaultBranch },
     tasks: countByStatus(await tasks.list(id)),
@@ -92,6 +93,7 @@ async function showStatus(client: AgentMeshClient) {
     workspaces: countByStatus(await workspaces.list(id)),
     openConflicts: open.length,
     integrations: countByStatus(await integrations.list(id)),
+    ...(position && { sync: { ...position, pending, rejected: rejected.length } }),
   };
   const describe = (counts: Record<string, number>) =>
     Object.entries(counts)
@@ -107,6 +109,13 @@ async function showStatus(client: AgentMeshClient) {
         ["Workspaces", describe(data.workspaces)],
         ["Open conflicts", `${String(open.length)} when last detected`],
         ["Integrations", describe(data.integrations)],
+        ...(position
+          ? [
+              ["Server", position.serverUrl],
+              ["Last synchronized", position.lastSyncedAt ?? "never"],
+              ["Changes", `${String(pending)} to send, ${String(rejected.length)} rejected`],
+            ]
+          : []),
       ],
     ),
   };

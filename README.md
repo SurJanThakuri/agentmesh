@@ -2,7 +2,7 @@
 
 Agent-agnostic coordination infrastructure for parallel AI-assisted software development. AgentMesh is designed to let several coding agents work on one repository through isolated Git worktrees, dependency-aware tasks, file ownership, conflict detection and safe integration.
 
-> **Status: pre-alpha, Milestone 8 (shared server).** The `agentmesh` command, a TypeScript SDK and an MCP server can coordinate tasks, manage isolated Git worktrees, detect conflicts, and combine finished work into a branch after validation and explicit approval. Claude Code, Codex and OpenCode can be connected to it. An optional server can hold tasks that several people share, but nothing connects to it yet, so for now AgentMesh works on one machine. It must be built from source, and nothing is published.
+> **Status: pre-alpha, Milestone 9 (synchronization).** The `agentmesh` command, a TypeScript SDK and an MCP server can coordinate tasks, manage isolated Git worktrees, detect conflicts, and combine finished work into a branch after validation and explicit approval. Claude Code, Codex and OpenCode can be connected to it. Several people can share tasks through an optional server, and keep working while it cannot be reached. It must be built from source, and nothing is published.
 
 ## Packages
 
@@ -16,7 +16,7 @@ Agent-agnostic coordination infrastructure for parallel AI-assisted software dev
 | [`@agentmesh/mcp`](packages/mcp)           | MCP server for one agent                                                                             |
 | [`@agentmesh/adapters`](packages/adapters) | How to start Claude Code, Codex and OpenCode with AgentMesh                                          |
 | [`@agentmesh/cli`](packages/cli)           | The `agentmesh` command                                                                              |
-| [`@agentmesh/server`](apps/server)         | HTTP server for shared tasks, with PostgreSQL. No client uses it yet                                 |
+| [`@agentmesh/server`](apps/server)         | HTTP server for shared tasks, with PostgreSQL                                                        |
 
 ## Getting started
 
@@ -35,6 +35,7 @@ yarn check
 - [Specification](docs/AGENTMESH_SPEC.md): product scope, architecture and milestones
 - [Agent guide](docs/guides/agents.md): connecting Claude Code, Codex, OpenCode and others
 - [Command guide](docs/guides/cli.md), [MCP guide](docs/guides/mcp.md) and [SDK reference](docs/api/sdk.md)
+- [Sharing guide](docs/guides/sharing.md): working on the same tasks from several machines
 - [Server guide](docs/guides/server.md) and [HTTP API](docs/api/server.md)
 - [Architecture overview](docs/architecture/overview.md): packages and dependency direction
 - [Milestone 1 plan](docs/architecture/milestone-1-plan.md): scope and what changed while building it

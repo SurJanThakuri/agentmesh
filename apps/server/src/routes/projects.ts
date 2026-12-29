@@ -5,7 +5,6 @@ import {
   createSharedProjectInputSchema,
   projectRoleSchema,
   registerAgentInputSchema,
-  uuidSchema,
   type Uuid,
 } from "@agentmesh/protocol";
 import { and, asc, eq } from "drizzle-orm";
@@ -26,7 +25,6 @@ import {
   requireOwnAgent,
   splitRevision,
   userOf,
-  type ProjectScope,
   type Requests,
   type Target,
 } from "../requests.js";
@@ -35,10 +33,6 @@ import {
 const PRESENT_FOR_MS = 5 * 60_000;
 
 const roleInput = z.strictObject({ role: projectRoleSchema });
-const pageQuery = z.object({
-  cursor: z.coerce.number().int().min(0).default(0),
-  limit: z.coerce.number().int().min(1).max(500).default(100),
-});
 
 /** Projects, their members, agents and history. */
 export function addProjectRoutes(app: FastifyInstance, requests: Requests): void {
@@ -247,27 +241,4 @@ export function addProjectRoutes(app: FastifyInstance, requests: Requests): void
       };
     }),
   );
-
-  app.get("/projects/:id/events", (request) =>
-    requests.readProject(request, idFrom(request), (scope) => readEvents(scope, request.query)),
-  );
-
-  app.get("/sync/pull", (request) => {
-    const { projectId } = parse(z.object({ projectId: uuidSchema }), request.query);
-    return requests.readProject(request, projectId, (scope) => readEvents(scope, request.query));
-  });
-}
-
-/** Events after a cursor, in the order they were committed, and the cursor for the next request. */
-async function readEvents({ events, project }: ProjectScope, query: unknown) {
-  const { cursor, limit } = parse(pageQuery, query);
-  const page = await events.list(project.id, { after: cursor, limit });
-  return {
-    events: page.map(({ sequence, event }) => ({
-      sequence,
-      event: { ...event, origin: "remote" as const },
-    })),
-    cursor: page.at(-1)?.sequence ?? cursor,
-    hasMore: page.length === limit,
-  };
 }

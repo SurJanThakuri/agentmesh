@@ -18,9 +18,15 @@ export type {
   OperationContext,
   OwnershipService,
   PlannedTask,
+  PushReport,
+  QueuedOperation,
   ReconcileReport,
   RecordedEvent,
   RemoveWorkspaceOptions,
+  SyncPosition,
+  SyncReport,
+  SyncService,
+  SyncStatus,
   TaskService,
   TaskWorkflowService,
   UpdateContext,
@@ -41,5 +47,10 @@ export { configSchema } from "./config.js";
 export type { Config } from "./config.js";
 export { diagnoseProject, repairProject } from "./diagnostics.js";
 export type { Diagnosis } from "./diagnostics.js";
-export { ClientError } from "./errors.js";
+export { connectProject } from "./connect.js";
+export type { ConnectProjectOptions } from "./connect.js";
+export { logIn, logOut } from "./credentials.js";
+export { startSyncWorker } from "./sync-worker.js";
+export type { SyncWorker, SyncWorkerOptions } from "./sync-worker.js";
+export { ClientError, RemoteError } from "./errors.js";
 export type { ClientErrorCode } from "./errors.js";

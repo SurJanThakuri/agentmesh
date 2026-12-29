@@ -1,7 +1,7 @@
 import { realpath } from "node:fs/promises";
 import { isAbsolute, relative } from "node:path";
 import { serveAgent } from "@agentmesh/mcp";
-import type { Agent, AgentMeshClient } from "@agentmesh/sdk";
+import { startSyncWorker, type Agent, type AgentMeshClient } from "@agentmesh/sdk";
 import { pickAgent, type App } from "../app.js";
 import { CliError } from "../errors.js";
 import { agentOption } from "./options.js";
@@ -20,6 +20,24 @@ export function addMcpCommands(app: App): void {
           controller.abort();
         };
         process.once("SIGINT", stop).once("SIGTERM", stop);
+        const report = (message: string) => {
+          app.notice(`agentmesh: ${message}`);
+        };
+        const worker =
+          client.project.mode === "shared"
+            ? startSyncWorker({
+                sync: client.sync,
+                intervalMs: (client.config.sync?.intervalSeconds ?? 30) * 1_000,
+                onError: ({ message }) => {
+                  report(`Not synchronized, will try again: ${message}`);
+                },
+                onRejected: (operations) => {
+                  for (const { event, lastError = "" } of operations) {
+                    report(`The server rejected ${event.type}: ${lastError}`);
+                  }
+                },
+              })
+            : undefined;
         try {
           await serveAgent({
             client,
@@ -28,13 +46,17 @@ export function addMcpCommands(app: App): void {
                 ? await agentOfDirectory(client, app.directory)
                 : await pickAgent(client, agent),
             signal: controller.signal,
+            onChange: () => {
+              worker?.wake();
+            },
             // Standard output belongs to the protocol.
             onError: (error) => {
-              app.notice(`agentmesh: ${error.stack ?? error.message}`);
+              report(error.stack ?? error.message);
             },
           });
         } finally {
           process.off("SIGINT", stop).off("SIGTERM", stop);
+          await worker?.stop();
         }
         return undefined;
       }),

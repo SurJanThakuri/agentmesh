@@ -56,6 +56,15 @@ export async function diagnoseProject(client: AgentMeshClient): Promise<Diagnosi
         : "Its validation checkout was not removed";
     found.push({ level: "repairable", subject: `Integration ${id}`, message });
   }
+  const { position, pending, lastError, rejected } = await client.sync.status();
+  if (position && pending > 0 && lastError !== undefined) {
+    const message = `${String(pending)} changes are waiting to be sent: ${lastError}`;
+    found.push({ level: "problem", subject: position.serverUrl, message });
+  }
+  if (position && rejected.length > 0) {
+    const message = `It rejected ${String(rejected.length)} changes. See \`agentmesh sync status\``;
+    found.push({ level: "problem", subject: position.serverUrl, message });
+  }
   return found;
 }
 

@@ -11,7 +11,7 @@ adapters <── cli ──> mcp ──> sdk ──┬──> storage ──┐
                                       server ─────┘
 ```
 
-An arrow means "imports". Any package may also import those further right that ESLint allows, such as `protocol`. `storage` uses `better-sqlite3` and `drizzle-orm`. `git` runs the installed Git program. `server` is in `apps/`, and uses `fastify`, `pg` and `drizzle-orm`. `storage` and `git` do not know about each other: services in `core` combine them. The graph has no cycles, and ESLint rejects imports that would create one.
+An arrow means "imports". Any package may also import those further right that ESLint allows, such as `protocol`. `storage` uses `better-sqlite3` and `drizzle-orm`. `git` runs the installed Git program. `server` is in `apps/`, and uses `fastify`, `pg` and `drizzle-orm`. `storage` and `git` do not know about each other: services in `core` combine them. `sdk` reaches `server` only over HTTP; both use the schemas in `protocol`. The graph has no cycles, and ESLint rejects imports that would create one.
 
 | Package    | Responsibility                                        | Must not import                            |
 | ---------- | ----------------------------------------------------- | ------------------------------------------ |

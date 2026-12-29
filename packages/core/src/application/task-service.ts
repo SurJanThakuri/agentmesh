@@ -18,6 +18,7 @@ import {
   loadTask,
   parse,
   record,
+  requireLocalAuthority,
   revise,
   type OperationContext,
   type ServiceDependencies,
@@ -32,12 +33,13 @@ export class TaskService {
     this.#dependencies = dependencies;
   }
 
-  async create(input: CreateTaskInput, context?: OperationContext): Promise<Task> {
+  /** @param id only for a task that already has one on another machine */
+  async create(input: CreateTaskInput, context?: OperationContext, id?: Uuid): Promise<Task> {
     const { unitOfWork, clock, ids } = this.#dependencies;
     const fields = parse(createTaskInputSchema, input);
     const now = clock.now();
     const task: Task = {
-      id: ids.next(),
+      id: id ?? ids.next(),
       ...fields,
       status: "backlog",
       revision: 1,
@@ -103,6 +105,7 @@ export class TaskService {
   async delete(id: Uuid, context?: OperationContext): Promise<void> {
     await this.#dependencies.unitOfWork.write(async (repositories) => {
       const { task, project } = await loadTask(repositories, id);
+      requireLocalAuthority(project);
       if (task.status !== "backlog" && task.status !== "cancelled") {
         throw new DomainError("INVALID_TRANSITION", `A ${task.status} task cannot be deleted`);
       }

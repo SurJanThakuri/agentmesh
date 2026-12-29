@@ -81,7 +81,28 @@ export type EventBody = AgentMeshEvent extends infer E
     : never
   : never;
 
-/** Appends an event and, for a shared project, queues it for the server. */
+/**
+ * Changes to a shared project that can be made offline. The server checks them later. Anything
+ * else either needs the server at once, or concerns only this machine.
+ */
+const QUEUED: ReadonlySet<AgentMeshEvent["type"]> = new Set([
+  "task.created",
+  "task.updated",
+  "task.dependency_added",
+  "task.dependency_removed",
+  "task.status_changed",
+  "task.started",
+  "task.blocked",
+] satisfies AgentMeshEvent["type"][]);
+
+/** Refuses a change that only the server can decide. */
+export function requireLocalAuthority(project: Project): void {
+  if (project.mode === "shared") {
+    throw new DomainError("SERVER_REQUIRED", "Only the server can do this in a shared project");
+  }
+}
+
+/** Appends an event and, if a shared project's server must know, queues it. */
 export async function record(
   repositories: Repositories,
   { clock, ids }: ServiceDependencies,
@@ -102,7 +123,7 @@ export async function record(
     origin: "local",
   });
   await repositories.events.append(event);
-  if (project.mode === "shared") {
+  if (project.mode === "shared" && QUEUED.has(event.type)) {
     await repositories.outbox.enqueue({
       id: ids.next(),
       eventId: event.id,

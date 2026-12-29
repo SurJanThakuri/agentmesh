@@ -10,6 +10,7 @@ import {
   found,
   parse,
   record,
+  requireLocalAuthority,
   revise,
   type OperationContext,
   type ServiceDependencies,
@@ -41,6 +42,7 @@ export class AgentService {
         "Project",
         agent.projectId,
       );
+      requireLocalAuthority(project);
       await repositories.agents.insert(agent);
       await record(
         repositories,
@@ -73,6 +75,7 @@ export class AgentService {
         "Project",
         current.projectId,
       );
+      requireLocalAuthority(project);
       const agent = revise(current, changes, context?.expectedRevision);
       await repositories.agents.update(agent);
       await record(

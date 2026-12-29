@@ -30,6 +30,7 @@ describe("openStorage", () => {
       "integrations",
       "outbox",
       "projects",
+      "sync_positions",
       "task_dependencies",
       "tasks",
       "workspaces",

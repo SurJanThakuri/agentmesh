@@ -1,4 +1,6 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { uuidSchema } from "@agentmesh/protocol";
+import { randomUUID } from "node:crypto";
+import { readFile, rename, rm, writeFile } from "node:fs/promises";
 import { z } from "zod";
 import { ClientError } from "./errors.js";
 
@@ -44,6 +46,14 @@ export const configSchema = z.strictObject({
         .default([]),
     })
     .prefault({}),
+  /** Set by connecting to a server. Colleagues who clone the repository then connect to the same. */
+  sync: z
+    .strictObject({
+      server: z.string().min(1),
+      projectId: uuidSchema,
+      intervalSeconds: z.int().min(5).max(3_600).default(30),
+    })
+    .optional(),
 });
 export type Config = z.infer<typeof configSchema>;
 
@@ -83,5 +93,23 @@ export async function createConfig(path: string, config: Config): Promise<void> 
   } catch (cause) {
     if ((cause as NodeJS.ErrnoException).code !== "EEXIST") throw cause;
     throw new ClientError("ALREADY_INITIALIZED", `${path} already exists`, { cause });
+  }
+}
+
+/** Adds the server to the file and keeps everything else in it. */
+export async function saveSyncSettings(
+  path: string,
+  sync: { server: string; projectId: string },
+): Promise<void> {
+  const { sync: previous } = await readConfig(path);
+  const text = (await readFile(path, "utf8")).replace(/^\uFEFF/, "");
+  const settings = { ...(previous && { intervalSeconds: previous.intervalSeconds }), ...sync };
+  const config = { ...(JSON.parse(text) as object), sync: settings };
+  const temporary = `${path}.${randomUUID()}`;
+  try {
+    await writeFile(temporary, `${JSON.stringify(config, null, 2)}\n`, { flag: "wx" });
+    await rename(temporary, path);
+  } finally {
+    await rm(temporary, { force: true });
   }
 }

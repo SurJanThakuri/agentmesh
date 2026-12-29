@@ -7,6 +7,7 @@ import { addIntegrationCommands } from "./commands/integrate.js";
 import { addMcpCommands } from "./commands/mcp.js";
 import { addPrepareCommands } from "./commands/prepare.js";
 import { addProjectCommands } from "./commands/project.js";
+import { addSyncCommands } from "./commands/sync.js";
 import { addTaskCommands } from "./commands/task.js";
 import { addWorkspaceCommands } from "./commands/workspace.js";
 import { describeError, EXIT } from "./errors.js";
@@ -40,6 +41,7 @@ export async function run(args: readonly string[], io: Io): Promise<number> {
   addOwnershipCommands(app);
   addConflictCommands(app);
   addIntegrationCommands(app);
+  addSyncCommands(app);
   addMcpCommands(app);
 
   const fail = (code: string, message: string) => {

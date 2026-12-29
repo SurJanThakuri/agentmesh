@@ -6,9 +6,11 @@ import {
   DomainError,
   EventService,
   IntegrationService,
+  type LocalUnitOfWork,
   OwnershipService,
   ProjectService,
   randomIdGenerator,
+  SyncService,
   systemClock,
   TaskService,
   TaskWorkflowService,
@@ -18,7 +20,15 @@ import { GitCli, ShellCheckRunner } from "@agentmesh/git";
 import type { Project } from "@agentmesh/protocol";
 import { openStorage } from "@agentmesh/storage";
 import { configSchema, createConfig, readConfig, type Config } from "./config.js";
+import { connectTo } from "./credentials.js";
 import { ClientError } from "./errors.js";
+import {
+  createRemoteProject,
+  ServerActions,
+  SharedAgentService,
+  SharedTaskService,
+  SharedTaskWorkflowService,
+} from "./shared.js";
 
 const DIRECTORY = ".agentmesh";
 const CONFIG_FILE = "config.json";
@@ -41,6 +51,8 @@ export interface AgentMeshClient {
   readonly conflicts: ConflictService;
   readonly integrations: IntegrationService;
   readonly events: EventService;
+  /** Sends and receives changes, if the project is connected to a server. */
+  readonly sync: SyncService;
   /** Waits for database work already started, then closes the database. Safe to call twice. */
   close(): Promise<void>;
 }
@@ -98,6 +110,24 @@ export async function initProject(options: InitProjectOptions): Promise<AgentMes
  * not have one yet, for example after cloning a repository that already has a configuration.
  */
 export async function openProject({ directory }: OpenProjectOptions): Promise<AgentMeshClient> {
+  const { client } = await openAny(directory);
+  const { project, config } = client;
+  if (project.mode === "local" && config.sync) {
+    await client.close();
+    // Work done now would later collide with everyone else's.
+    throw new ClientError(
+      "NOT_CONNECTED",
+      `This project is shared on ${config.sync.server}. Run \`agentmesh sync connect\`, or ` +
+        "remove `sync` from the configuration to work alone",
+    );
+  }
+  return client;
+}
+
+/** Also opens a project that should be connected to a server, but is not yet. */
+export async function openAny(
+  directory: string,
+): Promise<{ client: AgentMeshClient; unitOfWork: LocalUnitOfWork }> {
   const git = new GitCli();
   const root = await git.findRepositoryRoot(directory);
   const configPath = join(root, DIRECTORY, CONFIG_FILE);
@@ -113,16 +143,31 @@ export async function openProject({ directory }: OpenProjectOptions): Promise<Ag
       git,
     };
     const { workspace, coordination, integration } = config;
-    return {
-      project: await syncProject(new ProjectService(dependencies), root, config),
+    const project = await syncProject(new ProjectService(dependencies), root, config);
+    const workflow = {
+      ...dependencies,
+      leaseDurationMs: coordination.leaseMinutes * 60_000,
+    };
+    const position = await storage.unitOfWork.read(({ sync }) => sync.getPosition(project.id));
+    const ids = { local: project.id, remote: project.remoteProjectId ?? "" };
+    const connection = position && connectTo(position.serverUrl);
+    const sync = new SyncService({
+      ...dependencies,
+      projectId: project.id,
+      remote: connection && createRemoteProject(connection, ids),
+    });
+    const server = connection && new ServerActions(connection, sync, ids);
+    const client: AgentMeshClient = {
+      project,
       config,
       configPath,
-      tasks: new TaskService(dependencies),
-      workflow: new TaskWorkflowService({
-        ...dependencies,
-        leaseDurationMs: coordination.leaseMinutes * 60_000,
-      }),
-      agents: new AgentService(dependencies),
+      tasks: server ? new SharedTaskService(dependencies, server) : new TaskService(dependencies),
+      workflow: server
+        ? new SharedTaskWorkflowService(workflow, server)
+        : new TaskWorkflowService(workflow),
+      agents: server
+        ? new SharedAgentService(dependencies, server)
+        : new AgentService(dependencies),
       workspaces: new WorkspaceService({ ...dependencies, settings: workspace }),
       ownership: new OwnershipService(dependencies),
       conflicts: new ConflictService(dependencies),
@@ -136,8 +181,10 @@ export async function openProject({ directory }: OpenProjectOptions): Promise<Ag
         },
       }),
       events: new EventService(dependencies),
+      sync,
       close: () => storage.close(),
     };
+    return { client, unitOfWork: storage.unitOfWork };
   } catch (error) {
     await storage.close();
     throw error;

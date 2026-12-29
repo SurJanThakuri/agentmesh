@@ -26,6 +26,7 @@ export async function setupCli({
   const root = createRepository();
   const questions: string[] = [];
   let answering = answer;
+  let secret = "";
   const execute = async (cwd: string, args: string[]) => {
     let stdout = "";
     let stderr = "";
@@ -40,6 +41,7 @@ export async function setupCli({
               questions.push(question);
               return Promise.resolve(answering === true);
             },
+      readSecret: () => Promise.resolve(secret),
     });
     return { code, stdout, stderr };
   };
@@ -67,5 +69,8 @@ export async function setupCli({
   const answerWith = (next: boolean) => {
     answering = next;
   };
-  return { root, configPath, questions, execute, text, json, failure, answerWith };
+  const setSecret = (next: string) => {
+    secret = next;
+  };
+  return { root, configPath, questions, execute, text, json, failure, answerWith, setSecret };
 }
