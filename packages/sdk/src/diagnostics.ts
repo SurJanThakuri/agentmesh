@@ -5,16 +5,28 @@ import type { AgentMeshClient } from "./client.js";
 const MINIMUM_GIT = [2, 38] as const;
 
 export interface Diagnosis {
-  /** `problem` needs attention. `repairable` can be fixed with `repairProject`. */
-  level: "ok" | "repairable" | "problem";
+  /**
+   * `problem` needs attention. `repairable` can be fixed with `repairProject`. `notice` may be
+   * intended, and does not make a project unhealthy.
+   */
+  level: "ok" | "notice" | "repairable" | "problem";
   subject: string;
   message: string;
 }
 
-/** Looks for interrupted or abandoned work without changing anything. */
+/** Looks for interrupted or abandoned work and unusual settings without changing anything. */
 export async function diagnoseProject(client: AgentMeshClient): Promise<Diagnosis[]> {
   const { project, workflow, workspaces, integrations } = client;
   const found: Diagnosis[] = [await diagnoseGit()];
+  const { defaultBranch } = client.config.project;
+  const mainBranch = await new GitCli().mainBranch(project.repositoryRoot);
+  if (mainBranch !== undefined && mainBranch !== defaultBranch) {
+    found.push({
+      level: "notice",
+      subject: "Default branch",
+      message: `The settings use ${defaultBranch}, but the repository's main branch is ${mainBranch}`,
+    });
+  }
   const { sandbox } = client.config.integration;
   if (sandbox) {
     const subject = "Sandbox for checks";

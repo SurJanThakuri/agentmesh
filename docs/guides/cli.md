@@ -100,4 +100,6 @@ Each validation gets a new container with a copy of the merged files, and nothin
 
 `agentmesh doctor` lists interrupted or abandoned work, and changes nothing. `agentmesh doctor --fix` repairs it: expired claims end, statuses are corrected, and leftover validation checkouts are deleted. It never deletes a workspace.
 
+It also shows a notice if `project.defaultBranch` is not the repository's main branch. That can be intended, so it does not count as a problem and `--fix` does not change it.
+
 For updates, backups and other problems, see [upgrading and troubleshooting](upgrading.md).
