@@ -63,7 +63,7 @@ describe("detecting agents", () => {
   }
 
   it("finds a program and its version", async () => {
-    const path = install("demo", "echo demo v1.2.3-beta (Demo)");
+    const path = install("demo", 'echo "demo v1.2.3-beta (Demo)"');
     expect(await detectAgent({ executable: "demo" })).toEqual({
       installed: true,
       path,
