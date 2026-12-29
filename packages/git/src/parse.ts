@@ -9,6 +9,7 @@ function splitNul(output: string): string[] {
 
 export interface WorktreeEntry {
   path: string;
+  head: string;
   /** The checked-out branch as a full ref name. */
   branch: string | undefined;
   bare: boolean;
@@ -30,6 +31,7 @@ export function parseWorktreeList(output: string): WorktreeEntry[] {
       );
       return {
         path: attributes.get("worktree") ?? "",
+        head: attributes.get("HEAD") ?? "",
         branch: attributes.get("branch"),
         bare: attributes.has("bare"),
         prunable: attributes.has("prunable"),
@@ -87,6 +89,19 @@ export function parseStatus(output: string): StatusOutput {
     }
   }
   return status;
+}
+
+/**
+ * Files in the index whose changes `git status` does not show: those the user told Git to ignore,
+ * and submodules. Parses `git ls-files -v --stage -z`.
+ */
+export function parseUnwatched(output: string): string[] {
+  return splitNul(output).flatMap((item) => {
+    const [fields = "", ...path] = item.split("\t");
+    const [tag = "", mode] = fields.split(" ");
+    const hidden = tag === "S" || tag !== tag.toUpperCase();
+    return hidden || mode === "160000" ? [path.join("\t")] : [];
+  });
 }
 
 /** Parses `git diff --raw --numstat -z`, which lists every change and then every line count. */

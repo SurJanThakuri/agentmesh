@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { beforeAll, expect, it } from "vitest";
+import { createApp } from "../src/app.js";
 import { accessTokens, invitations } from "../src/database/schema.js";
 import { address, Client, describeWithPostgres, UNKNOWN_ID, useServer } from "./support.js";
 
@@ -167,6 +168,43 @@ describeWithPostgres("identity and access", () => {
     expect(answers.map(({ status }) => status).sort()).toEqual([200, 409]);
   });
 
+  it("lets owners see and revoke invitations", async () => {
+    const invitationsPath = `/organizations/${organizationId}/invitations`;
+    const { body: invitation } = await invite(owner);
+    const listed = await owner.ok("GET", invitationsPath);
+    expect(listed).toMatchObject({
+      invitations: expect.arrayContaining([
+        expect.objectContaining({ id: invitation.id, role: "member", createdBy: owner.id }),
+      ]) as unknown,
+    });
+    expect(JSON.stringify(listed)).not.toContain(invitation.code);
+    const member = await server.join(owner, "Ned", organizationId);
+    const one = `${invitationsPath}/${invitation.id}`;
+    expect((await member.send("GET", invitationsPath)).status).toBe(403);
+    expect((await member.send("DELETE", one)).status).toBe(403);
+    await owner.ok("DELETE", one);
+    expect((await owner.send("DELETE", one)).status).toBe(404);
+    const { body } = await accept(anonymous(), { code: invitation.code, name: "Eve" });
+    expect(body.error.code).toBe("INVITATION_INVALID");
+  });
+
+  it.each(["removed", "made a member"])(
+    "revokes the invitations of an owner who is %s",
+    async (change) => {
+      const { body: first } = await invite(owner, { role: "owner" });
+      const second = await server.addUser("Second");
+      await accept(second, { code: first.code });
+      const { body: kept } = await invite(second, { role: "owner" });
+      const { body: other } = await invite(owner);
+      const path = `/organizations/${organizationId}/members/${second.id}`;
+      if (change === "removed") await owner.ok("DELETE", path);
+      else await owner.ok("PUT", path, { role: "member" });
+      const { body } = await accept(anonymous(), { code: kept.code, name: "Second again" });
+      expect(body.error.code).toBe("INVITATION_INVALID");
+      expect((await accept(anonymous(), { code: other.code, name: "Other" })).status).toBe(201);
+    },
+  );
+
   it("ends all access when someone is removed", async () => {
     const project = { id: projectId, role: "contributor" };
     const member = await server.join(owner, "Leo", organizationId, project);
@@ -253,6 +291,22 @@ describeWithPostgres("identity and access", () => {
     expect((await stranger.ok("GET", "/projects")).projects.map(({ id }) => id)).toEqual([
       theirs.id,
     ]);
+  });
+
+  it("limits requests with wrong tokens", async () => {
+    const app = await createApp({
+      database: server.database,
+      requestsPerMinute: 5,
+      behindProxy: true,
+      logLevel: "silent",
+    });
+    const guess = new Client(app, "", `amt_${"x".repeat(43)}`);
+    const statuses = [];
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      statuses.push((await guess.send("GET", "/projects")).status);
+    }
+    expect(statuses).toEqual([401, 401, 401, 401, 401, 429]);
+    await app.close();
   });
 
   it("limits how often secrets can be tried from one address", async () => {

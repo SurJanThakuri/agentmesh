@@ -31,6 +31,10 @@ An arrow means "imports". Any package may also import those further right that E
 - **`core` and `protocol`.** Persisted and transmitted shapes live in `protocol`; behaviour lives in `core`.
 - **Interfaces importing each other.** The command and MCP server share the SDK. The command only starts the MCP server.
 
+## Tests
+
+Most tests run from source, with real Git repositories, SQLite files and a private PostgreSQL server. `tests/packages` instead packs the built packages, installs them outside this repository, and runs the specification's end-to-end scenarios with them as separate programs.
+
 ## Package exports
 
 Each package exposes a single `"."` entry. The custom `@agentmesh/source` export condition points to TypeScript source and is used only by this repository's type checker and tests. Everything else resolves to `dist`.

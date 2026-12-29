@@ -47,15 +47,19 @@ An agent belongs to the user who registered it. Only that user can claim, start,
 
 ### Organizations
 
-| Request                                     | Body                       | Purpose                                                  |
-| ------------------------------------------- | -------------------------- | -------------------------------------------------------- |
-| `POST /organizations`                       | `name`                     | Creates one, with you as owner                           |
-| `GET /organizations`                        |                            | Those you belong to                                      |
-| `GET /organizations/:id/members`            |                            | Members and roles                                        |
-| `PUT /organizations/:id/members/:userId`    | `role`                     | Changes a role (owners)                                  |
-| `DELETE /organizations/:id/members/:userId` |                            | Removes someone from it and its projects, or yourself    |
-| `POST /organizations/:id/invitations`       | `role?`, `expiresInHours?` | A code that works once, for 72 hours by default (owners) |
-| `GET /organizations/:id/audit`              | query: `before?`, `limit?` | Changes to access, newest first (owners)                 |
+| Request                                               | Body                       | Purpose                                                  |
+| ----------------------------------------------------- | -------------------------- | -------------------------------------------------------- |
+| `POST /organizations`                                 | `name`                     | Creates one, with you as owner                           |
+| `GET /organizations`                                  |                            | Those you belong to                                      |
+| `GET /organizations/:id/members`                      |                            | Members and roles                                        |
+| `PUT /organizations/:id/members/:userId`              | `role`                     | Changes a role (owners)                                  |
+| `DELETE /organizations/:id/members/:userId`           |                            | Removes someone from it and its projects, or yourself    |
+| `POST /organizations/:id/invitations`                 | `role?`, `expiresInHours?` | A code that works once, for 72 hours by default (owners) |
+| `GET /organizations/:id/invitations`                  |                            | Unused invitations, without their codes (owners)         |
+| `DELETE /organizations/:id/invitations/:invitationId` |                            | Revokes an unused invitation (owners)                    |
+| `GET /organizations/:id/audit`                        | query: `before?`, `limit?` | Changes to access, newest first (owners)                 |
+
+Removing an owner, or making them a member, also revokes the unused invitations they created.
 
 ### Projects and agents
 
@@ -89,7 +93,7 @@ An agent belongs to the user who registered it. Only that user can claim, start,
 | `GET /projects/:id/assignments`                                        |                                                    | Current claims                                   |
 | `POST /projects/:id/recover-claims`                                    |                                                    | Ends expired claims                              |
 
-If several agents claim a task at the same time, exactly one gets it and the others get `409`.
+If several agents claim a task at the same time, exactly one gets it and the others get `409`. A claimed task cannot be made ready again; release it instead.
 
 ### Events
 

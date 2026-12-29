@@ -31,6 +31,31 @@ export function findDependencyCycle(
   return undefined;
 }
 
+/** Whether any task waits for itself, directly or through others. */
+export function hasDependencyCycle(edges: readonly Edge[]): boolean {
+  const dependents = new Map<Uuid, Uuid[]>();
+  const waitingFor = new Map<Uuid, number>();
+  for (const { taskId, dependsOnTaskId } of edges) {
+    waitingFor.set(taskId, (waitingFor.get(taskId) ?? 0) + 1);
+    const others = dependents.get(dependsOnTaskId);
+    if (others) others.push(taskId);
+    else dependents.set(dependsOnTaskId, [taskId]);
+  }
+  // Finish tasks that wait for nothing until none is left. A cycle never finishes.
+  let unfinished = waitingFor.size;
+  const finished = [...dependents.keys()].filter((id) => !waitingFor.has(id));
+  for (let id = finished.pop(); id !== undefined; id = finished.pop()) {
+    for (const dependent of dependents.get(id) ?? []) {
+      const left = (waitingFor.get(dependent) ?? 0) - 1;
+      waitingFor.set(dependent, left);
+      if (left > 0) continue;
+      unfinished -= 1;
+      finished.push(dependent);
+    }
+  }
+  return unfinished > 0;
+}
+
 function tracePath(reachedFrom: ReadonlyMap<Uuid, Uuid>, start: Uuid): Uuid[] {
   const path = [start];
   let current = reachedFrom.get(start);

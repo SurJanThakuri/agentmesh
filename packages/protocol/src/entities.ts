@@ -256,7 +256,12 @@ export type FileOwnership = z.infer<typeof fileOwnershipSchema>;
 export const registerOwnershipInputSchema = z.strictObject({
   taskId: uuidSchema,
   agentId: uuidSchema.optional(),
-  pathPattern: pathPatternSchema,
+  /** Stricter than what is stored, because comparing long patterns is slow. */
+  pathPattern: z
+    .string()
+    .max(300)
+    .regex(/^\P{Cc}*$/u, "Must not contain control characters")
+    .pipe(pathPatternSchema),
   ownershipType: ownershipTypeSchema,
   expiresAt: utcTimestampSchema.optional(),
 });

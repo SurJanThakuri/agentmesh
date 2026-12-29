@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
-import { rename, rm } from "node:fs/promises";
+import { readdir, rename, rm } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import {
   touchedPaths,
@@ -12,15 +12,24 @@ import {
   type WorktreeInspection,
 } from "@agentmesh/core";
 import { GitError } from "./errors.js";
-import { parseDiff, parseStatus, parseWorktreeList } from "./parse.js";
-import { isInside, prepareWorktreePath, realPath, samePath } from "./paths.js";
-import { runGit } from "./run-git.js";
+import { parseDiff, parseStatus, parseUnwatched, parseWorktreeList } from "./parse.js";
+import {
+  findGitDirectory,
+  findObstacles,
+  isInside,
+  prepareWorktreePath,
+  realPath,
+  samePath,
+} from "./paths.js";
+import { runGit, type GitResult, type RunGitOptions } from "./run-git.js";
 
 /** Checking out or deleting a large repository can be slow. */
 const WORKTREE_TIMEOUT_MS = 10 * 60_000;
 
 const PUBLIC_REFS = ["refs/heads", "refs/remotes", "refs/tags"];
-const DIFF = ["diff", "--raw", "--numstat", "-z", "-M", "--no-ext-diff"];
+/** Looking for changes inside a nested repository would run commands from its settings. */
+const SKIP_NESTED = "--ignore-submodules=dirty";
+const DIFF = ["diff", "--raw", "--numstat", "-z", "-M", "--no-ext-diff", SKIP_NESTED];
 
 /** Holds the commits of integrations. Not a branch, and not pushed by default. */
 const INTEGRATION_REFS = "refs/agentmesh/integrations";
@@ -130,7 +139,7 @@ export class GitCli implements GitIntegration {
     if (![ours, theirs].every((commit) => /^[0-9a-f]{40,64}$/.test(commit))) {
       throw new GitError("GIT_REF_NOT_FOUND", "Only full commit IDs can be merged");
     }
-    const { stdout } = await runGit(
+    const { exitCode, stdout } = await runGit(
       repositoryRoot,
       ["merge-tree", "--write-tree", "--name-only", "-z", "--no-messages", ours, theirs],
       { expectedExitCodes: [0, 1] },
@@ -143,16 +152,17 @@ export class GitCli implements GitIntegration {
     // When a file collides with a directory, Git lists it as `path~commit`. Report the real path.
     const suffix = new RegExp(`~(?:${ours}|${theirs})(?:_\\d+)?$`);
     const paths = files.map((file) => file.replace(suffix, ""));
-    return { tree, conflictingFiles: [...new Set(paths)].sort() };
+    // Git warns that a conflict need not name any file, so only the exit code is reliable.
+    return { tree, conflicted: exitCode === 1, conflictingFiles: [...new Set(paths)].sort() };
   }
 
   async containsChanges(repositoryRoot: string, head: string, other: string): Promise<boolean> {
     if (await this.isAncestor(repositoryRoot, other, head)) return true;
-    const [{ tree, conflictingFiles }, current] = await Promise.all([
+    const [{ tree, conflicted }, current] = await Promise.all([
       this.simulateMerge(repositoryRoot, head, other),
       runGit(repositoryRoot, ["rev-parse", "--verify", `${head}^{tree}`]),
     ]);
-    return conflictingFiles.length === 0 && current.stdout.trim() === tree;
+    return !conflicted && current.stdout.trim() === tree;
   }
 
   async deleteBranch(repositoryRoot: string, branch: string): Promise<void> {
@@ -184,6 +194,7 @@ export class GitCli implements GitIntegration {
     if (!entry) return undefined;
     return {
       path: resolve(entry.path),
+      head: entry.head,
       primary: index === 0,
       missing: entry.prunable || !existsSync(entry.path),
       locked: entry.lockReason !== undefined,
@@ -191,19 +202,25 @@ export class GitCli implements GitIntegration {
     };
   }
 
-  async inspectWorktree(path: string, baseCommit: string): Promise<WorktreeInspection> {
-    const base = await this.resolveCommit(path, baseCommit);
+  async inspectWorktree(
+    repositoryRoot: string,
+    path: string,
+    baseCommit: string,
+  ): Promise<WorktreeInspection> {
+    const base = await this.resolveCommit(repositoryRoot, baseCommit);
+    const run = await gitIn(repositoryRoot, path);
     const [statusOutput, diffOutput, countOutput] = await Promise.all([
-      runGit(path, [
+      run([
         "status",
+        SKIP_NESTED,
         "--porcelain=v2",
         "-z",
         "--branch",
         "--untracked-files=all",
         "--ignored=matching",
       ]),
-      runGit(path, [...DIFF, base, "--"]),
-      runGit(path, ["rev-list", "--count", `${base}..HEAD`]),
+      run([...DIFF, base, "--"]),
+      run(["rev-list", "--count", `${base}..HEAD`]),
     ]);
     const { head, branch, changed, untracked, ignored } = parseStatus(statusOutput.stdout);
     const untrackedFiles = untracked.map((file): ChangedFile => ({ path: file, change: "added" }));
@@ -217,7 +234,7 @@ export class GitCli implements GitIntegration {
       ),
       uncommitted: [...changed, ...untracked].sort(),
       ignored,
-      headUnreachable: branch === undefined && !(await isReachable(path, head)),
+      headUnreachable: branch === undefined && !(await isReachable(repositoryRoot, head)),
     };
   }
 
@@ -269,8 +286,8 @@ export class GitCli implements GitIntegration {
     branch: string,
     { from, to }: { from: string; to: string },
   ): Promise<void> {
-    await this.#moveBranch(repositoryRoot, branch, { from, to }, (checkedOutAt) =>
-      checkedOutAt === undefined
+    await this.#moveBranch(repositoryRoot, branch, { from, to }, (run) =>
+      run === undefined
         ? // Unlike `update-ref`, this also refuses a branch that is being rebased somewhere.
           runGit(repositoryRoot, [
             "fetch",
@@ -282,9 +299,11 @@ export class GitCli implements GitIntegration {
             ".",
             `${to}:refs/heads/${branch}`,
           ])
-        : runGit(checkedOutAt, ["merge", "--quiet", "--ff-only", "--no-autostash", to], {
-            timeoutMs: WORKTREE_TIMEOUT_MS,
-          }),
+        : run(
+            // Git would otherwise overwrite ignored files, such as `.env`.
+            ["merge", "--quiet", "--ff-only", "--no-autostash", "--no-overwrite-ignore", to],
+            { timeoutMs: WORKTREE_TIMEOUT_MS },
+          ),
     );
   }
 
@@ -293,22 +312,37 @@ export class GitCli implements GitIntegration {
     branch: string,
     { from, to }: { from: string; to: string },
   ): Promise<void> {
-    await this.#moveBranch(repositoryRoot, branch, { from, to }, (checkedOutAt) =>
-      checkedOutAt === undefined
-        ? runGit(repositoryRoot, ["update-ref", `refs/heads/${branch}`, to, from])
-        : // `--keep` stops if a file with uncommitted changes would have to change.
-          runGit(checkedOutAt, ["reset", "--quiet", "--keep", to], {
-            timeoutMs: WORKTREE_TIMEOUT_MS,
-          }),
-    );
+    await this.#moveBranch(repositoryRoot, branch, { from, to }, async (run, checkedOutAt) => {
+      if (run === undefined) {
+        await runGit(repositoryRoot, ["update-ref", `refs/heads/${branch}`, to, from]);
+        return;
+      }
+      // `--keep` stops if a file with uncommitted changes would have to change, but overwrites
+      // ignored files.
+      const changes = await this.listChangedFiles(repositoryRoot, from, to);
+      const obstacles = await findObstacles(
+        checkedOutAt,
+        changes
+          .filter(({ change }) => change === "added" || change === "renamed")
+          .map(({ path }) => path),
+        changes.flatMap(({ path, previousPath, change }) =>
+          change === "deleted" ? [path] : (previousPath ?? []),
+        ),
+      );
+      if (obstacles.length > 0) {
+        const shown = obstacles.slice(0, 5).join(", ");
+        throw new Error(`These files would be overwritten: ${shown}`);
+      }
+      await run(["reset", "--quiet", "--keep", to], { timeoutMs: WORKTREE_TIMEOUT_MS });
+    });
   }
 
-  /** @param move receives the worktree that has the branch checked out, if there is one */
+  /** @param move receives a way to run Git where the branch is checked out, if it is */
   async #moveBranch(
     repositoryRoot: string,
     branch: string,
     { from, to }: { from: string; to: string },
-    move: (checkedOutAt: string | undefined) => Promise<unknown>,
+    move: (run: Run | undefined, checkedOutAt: string) => Promise<unknown>,
   ): Promise<void> {
     const ref = `refs/heads/${branch}`;
     const { stdout } = await runGit(repositoryRoot, ["worktree", "list", "--porcelain", "-z"]);
@@ -317,7 +351,8 @@ export class GitCli implements GitIntegration {
       throw new GitError("BRANCH_MOVED", `Branch ${branch} is no longer at ${from}`);
     }
     try {
-      await move(checkedOutAt);
+      if (checkedOutAt === undefined) await move(undefined, "");
+      else await move(await gitIn(repositoryRoot, checkedOutAt), checkedOutAt);
     } catch (cause) {
       const details = cause instanceof Error ? cause.message : String(cause);
       throw new GitError("BRANCH_UPDATE_REFUSED", `Git did not move ${branch}. ${details}`, {
@@ -353,7 +388,7 @@ export class GitCli implements GitIntegration {
       if (!isInside(root, target)) {
         throw new GitError("UNSAFE_PATH", `${path} is outside the repository`);
       }
-      if (!discardChanges) await assertClean(path);
+      if (!discardChanges) await assertClean(repositoryRoot, path);
       discarded = await moveAside(worktree.path);
     }
 
@@ -367,17 +402,44 @@ export class GitCli implements GitIntegration {
   }
 }
 
-async function assertClean(path: string): Promise<void> {
-  const [status, gitDirectory] = await Promise.all([
-    runGit(path, ["status", "--porcelain=v2", "-z", "--untracked-files=all"]),
-    runGit(path, ["rev-parse", "--absolute-git-dir"]),
+type Run = (args: readonly string[], options?: RunGitOptions) => Promise<GitResult>;
+
+/** Runs Git in the main working tree or a worktree, with the settings of this repository only. */
+async function gitIn(repositoryRoot: string, path: string): Promise<Run> {
+  const gitDirectory = samePath(repositoryRoot, path)
+    ? undefined
+    : await findGitDirectory(await commonDirectory(repositoryRoot), path);
+  return (args, options) => runGit(path, args, { ...options, gitDirectory });
+}
+
+async function commonDirectory(repositoryRoot: string): Promise<string> {
+  const { stdout } = await runGit(repositoryRoot, [
+    ...["rev-parse", "--path-format=absolute", "--git-common-dir"],
+  ]);
+  return stdout.replace(/\r?\n$/, "");
+}
+
+async function assertClean(repositoryRoot: string, path: string): Promise<void> {
+  const run = await gitIn(repositoryRoot, path);
+  const [status, index, gitDirectory] = await Promise.all([
+    run(["status", SKIP_NESTED, "--porcelain=v2", "-z", "--untracked-files=all"]),
+    run(["ls-files", "-v", "--stage", "-z"]),
+    findGitDirectory(await commonDirectory(repositoryRoot), path),
   ]);
   if (status.stdout !== "") {
     throw new GitError("WORKTREE_DIRTY", `${path} has uncommitted or untracked files`);
   }
   // A worktree's submodule repositories are deleted with it, including commits never pushed.
-  if (existsSync(join(gitDirectory.stdout.trim(), "modules"))) {
+  if (existsSync(join(gitDirectory, "modules"))) {
     throw new GitError("WORKTREE_DIRTY", `${path} contains submodules`);
+  }
+  for (const file of parseUnwatched(index.stdout)) {
+    const target = join(path, file);
+    // An empty directory is a submodule that was never filled.
+    const content = await readdir(target).catch(() => (existsSync(target) ? [file] : []));
+    if (content.length > 0) {
+      throw new GitError("WORKTREE_DIRTY", `Git does not show whether ${file} has changes`);
+    }
   }
 }
 

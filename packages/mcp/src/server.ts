@@ -14,6 +14,7 @@ import {
 import { AgentMeshError, createBrief, DomainError, type AgentMeshClient } from "@agentmesh/sdk";
 import { McpServer, type CallToolResult } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import manifest from "../package.json" with { type: "json" };
 
 export interface AgentServerOptions {
   client: AgentMeshClient;
@@ -52,7 +53,7 @@ export function createAgentServer({
   const agentId = agent.id;
   const context = { actorId: agentId };
   const server = new McpServer(
-    { name: "agentmesh", version: "0.0.0" },
+    { name: "agentmesh", version: manifest.version },
     { instructions: INSTRUCTIONS },
   );
 
@@ -233,7 +234,8 @@ export function createAgentServer({
       }),
     },
     async ({ taskId, expectedRevision, title, description, priority }) => {
-      await changeableTask(taskId);
+      // The revision makes sure that nobody has claimed the task since it was checked.
+      const { revision } = await changeableTask(taskId);
       return tasks.update(
         taskId,
         {
@@ -241,7 +243,7 @@ export function createAgentServer({
           ...(description !== undefined && { description }),
           ...(priority !== undefined && { priority }),
         },
-        { ...context, ...(expectedRevision !== undefined && { expectedRevision }) },
+        { ...context, expectedRevision: expectedRevision ?? revision },
       );
     },
   );
@@ -365,7 +367,7 @@ export function createAgentServer({
     "ownership:read",
     {
       description: "Which tasks expect to change which files.",
-      input: z.strictObject({ path: z.string().min(1).optional() }),
+      input: z.strictObject({ path: z.string().min(1).max(4_096).optional() }),
       readOnly: true,
     },
     async ({ path }) => ({

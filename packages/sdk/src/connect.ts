@@ -32,7 +32,14 @@ export interface ConnectProjectOptions {
    * Called before existing tasks and agents are uploaded to a server project that is still empty.
    * Nothing is sent or changed if it rejects.
    */
-  beforeUpload?: (work: { tasks: number; agents: number }) => Promise<void>;
+  beforeUpload?: (work: {
+    tasks: number;
+    agents: number;
+    /** Can come from the configuration file, which belongs to the repository. */
+    server: string;
+    /** The existing project. Missing if one will be created. */
+    projectId?: Uuid;
+  }) => Promise<void>;
 }
 
 /**
@@ -62,7 +69,12 @@ export async function connectProject(
     const { input } = work;
     const hasWork = input.tasks.length + input.agents.length > 0;
     if (hasWork) {
-      await options.beforeUpload?.({ tasks: input.tasks.length, agents: input.agents.length });
+      await options.beforeUpload?.({
+        tasks: input.tasks.length,
+        agents: input.agents.length,
+        server,
+        ...(!options.createIn && projectId !== undefined && { projectId }),
+      });
     }
     if (options.createIn) {
       shared = await createSharedProject(connection, project, options.createIn.organizationId);

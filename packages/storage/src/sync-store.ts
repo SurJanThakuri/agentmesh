@@ -77,6 +77,12 @@ export function createSyncStore(query: <T>(run: (db: Connection) => T) => Promis
         (db) =>
           db.select({ id: events.id }).from(events).where(eq(events.id, id)).get() !== undefined,
       ),
+    hasQueued: (eventId) =>
+      query(
+        (db) =>
+          db.select({ id: outbox.id }).from(outbox).where(eq(outbox.eventId, eventId)).get() !==
+          undefined,
+      ),
 
     savePosition: (position) =>
       query((db) => {

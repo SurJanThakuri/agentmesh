@@ -68,6 +68,16 @@ function translateError(error: unknown): unknown {
         cause: error,
       });
     }
+    // Half of a character in JSON, or a number that is too large for its column.
+    if (current.code === "22P02" || current.code === "22003") {
+      return new DomainError(
+        "VALIDATION_FAILED",
+        "The input has text or numbers that are not valid",
+        {
+          cause: error,
+        },
+      );
+    }
     if (UNAVAILABLE.test(current.code)) return unavailable(error);
   }
   // `pg` reports some connection problems only as text.

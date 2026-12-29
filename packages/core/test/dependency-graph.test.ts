@@ -1,11 +1,32 @@
 import { describe, expect, it } from "vitest";
-import { findDependencyCycle } from "@agentmesh/core";
+import { findDependencyCycle, hasDependencyCycle } from "@agentmesh/core";
 
 /** "a>b" means that a depends on b. */
 const edge = (text: string) => {
   const [taskId = "", dependsOnTaskId = ""] = text.split(">");
   return { taskId, dependsOnTaskId };
 };
+
+describe("hasDependencyCycle", () => {
+  it.each([
+    ["nothing", [], false],
+    ["a diamond", ["a>b", "a>c", "b>d", "c>d"], false],
+    ["a self-dependency", ["a>a"], true],
+    ["a cycle beside finished tasks", ["x>y", "a>b", "b>c", "c>a", "a>y"], true],
+  ])("checks %s", (_label, edges, expected) => {
+    expect(hasDependencyCycle(edges.map(edge))).toBe(expected);
+  });
+
+  it("needs time in proportion to the size of the graph", () => {
+    const count = 100_000;
+    const chain = Array.from({ length: count }, (_, i) => edge(`${String(i)}>${String(i + 1)}`));
+    const started = performance.now();
+    expect(hasDependencyCycle(chain)).toBe(false);
+    expect(hasDependencyCycle([...chain, edge(`${String(count)}>0`)])).toBe(true);
+    // A check of each edge against all others would take minutes.
+    expect(performance.now() - started).toBeLessThan(5_000);
+  });
+});
 
 describe("findDependencyCycle", () => {
   it.each([

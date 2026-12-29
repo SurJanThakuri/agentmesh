@@ -10,13 +10,17 @@ export interface Result {
  * names, which could otherwise change what the terminal shows.
  */
 export function clean(text: string): string {
-  return text.replace(/[^\P{Cc}\n\t]|[\u202a-\u202e\u2066-\u2069]/gu, "");
+  return text.replace(
+    /[^\P{Cc}\n\t]|[\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]/gu,
+    "",
+  );
 }
 
+/** For names within a sentence or list, where a line break could imitate other output. */
+export const oneLine = (text: string): string => clean(text).replaceAll(/\s+/g, " ");
+
 export function table(headers: string[], rows: string[][]): string {
-  const cells = [headers, ...rows].map((row) =>
-    row.map((cell) => clean(cell).replaceAll(/\s+/g, " ")),
-  );
+  const cells = [headers, ...rows].map((row) => row.map(oneLine));
   const widths = headers.map((_, column) =>
     Math.max(...cells.map((row) => row[column]?.length ?? 0)),
   );

@@ -9,6 +9,7 @@
     "packages/*/*.ts",
     "packages/*/src",
     "packages/*/test",
+    "scripts",
     "tests"
   ]
 }

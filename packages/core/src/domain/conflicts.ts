@@ -121,13 +121,18 @@ export function mergeConflictBetween(
  * Two workspaces changed the same files. This is only a warning: `conflicting` files, which Git
  * could not merge, are left out because they are reported as a merge conflict.
  *
+ * @param mergeable Git could merge the commits of both
  * @param stacked one workspace already contains the other's commits, so only uncommitted changes
  *   to the same files are separate work
  */
 export function findFileOverlap(
   a: WorkspaceEvidence,
   b: WorkspaceEvidence,
-  { conflicting, stacked }: { conflicting: readonly string[]; stacked: boolean },
+  {
+    conflicting,
+    stacked,
+    mergeable,
+  }: { conflicting: readonly string[]; stacked: boolean; mergeable: boolean },
 ): Finding | undefined {
   const uncommitted = new Set([
     ...intersection(a.uncommitted, b.changedPaths),
@@ -145,7 +150,7 @@ export function findFileOverlap(
     affectedFiles: files,
     description: unchecked
       ? `${names} changed the same files. Some changes are uncommitted, so Git could not check whether they merge`
-      : `${names} changed the same files, and Git can merge them`,
+      : `${names} changed the same files${mergeable ? ", and Git can merge them" : ""}`,
   });
 }
 

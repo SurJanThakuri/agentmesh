@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import BetterSqlite3 from "better-sqlite3";
 import { describe, expect, it, onTestFinished } from "vitest";
@@ -62,6 +62,62 @@ describe("openStorage", () => {
     const { projects, storage } = setup(path);
     expect(await projects.get(missingId)).toMatchObject({ name: "demo" });
     expect(await storage.unitOfWork.read((r) => r.workspaces.list(missingId))).toEqual([]);
+  });
+
+  it("upgrades a real project from an earlier version, and keeps a backup", async () => {
+    const path = temporaryDatabase();
+    const database = new BetterSqlite3(path);
+    database.exec(readFileSync(new URL("fixtures/version-5.sql", import.meta.url), "utf8"));
+    const names = database
+      .prepare("SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
+      .pluck()
+      .all() as string[];
+    /** Columns that an upgrade adds are left out. */
+    const columns = new Map(
+      names.map((name) => [
+        name,
+        (database.pragma(`table_info(${name})`) as { name: string }[]).map((c) => c.name).join(),
+      ]),
+    );
+    const read = (source: BetterSqlite3.Database) =>
+      names.map((name) => [
+        name,
+        source.prepare(`SELECT ${columns.get(name) ?? ""} FROM ${name}`).all(),
+      ]);
+    const before = read(database);
+    expect(before.every(([, rows]) => rows?.length !== 0)).toBe(true);
+    database.close();
+
+    const { projects, tasks, storage } = setup(path);
+    const upgraded = inspect(path);
+    expect(read(upgraded)).toEqual(before);
+    expect(upgraded.pragma("integrity_check", { simple: true })).toBe("ok");
+    const backup = inspect(`${path}.version-5.backup`);
+    expect(read(backup)).toEqual(before);
+    expect(backup.pragma("user_version", { simple: true })).toBe(5);
+
+    const [project] = await projects.list();
+    const projectId = project?.id ?? "";
+    expect(await tasks.list(projectId)).toHaveLength(3);
+    await tasks.create({ projectId, title: "After the upgrade" });
+    await storage.close();
+  });
+
+  it("makes no backup of a new or current database", async () => {
+    const path = temporaryDatabase();
+    await openStorage(path).close();
+    await openStorage(path).close();
+    expect(readdirSync(dirname(path))).toEqual(["state.db"]);
+  });
+
+  it("changes nothing if the backup cannot be made", () => {
+    const path = temporaryDatabase();
+    const database = inspect(path);
+    database.exec(readFileSync(new URL("fixtures/version-5.sql", import.meta.url), "utf8"));
+    mkdirSync(`${path}.version-5.backup`);
+
+    expect(() => openStorage(path)).toThrow(withCode("STORAGE_MIGRATION_FAILED"));
+    expect(database.pragma("user_version", { simple: true })).toBe(5);
   });
 
   it("refuses a database from a newer version without changing it", async () => {

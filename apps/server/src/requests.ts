@@ -34,6 +34,8 @@ declare module "fastify" {
   interface FastifyContextConfig {
     /** `none` ignores tokens. `optional` accepts requests without one. */
     authentication?: "required" | "optional" | "none";
+    /** Creates or uses secrets, so it can be called only a few times each minute. */
+    usesSecrets?: true;
   }
 }
 
@@ -188,6 +190,8 @@ async function lockProject(
   required: ProjectRole,
 ): Promise<ProjectScope> {
   const projectId = await resolve(tx, target);
+  // Someone without access must not hold up the project. The lock is what makes the answer final.
+  await requireAccess(tx, user, projectId, target, required);
   await tx
     .select({ id: projects.id })
     .from(projects)

@@ -12,6 +12,11 @@ export interface RunGitOptions {
   expectedExitCodes?: readonly number[];
   timeoutMs?: number;
   maxOutputBytes?: number;
+  /**
+   * Git's records of the worktree in `directory`. Without this, Git reads the `.git` file there,
+   * which an agent could point at a repository whose settings run commands.
+   */
+  gitDirectory?: string | undefined;
 }
 
 export interface GitResult {
@@ -30,11 +35,20 @@ export function runGit(
     expectedExitCodes = [0],
     timeoutMs = DEFAULT_TIMEOUT_MS,
     maxOutputBytes = DEFAULT_MAX_OUTPUT_BYTES,
+    gitDirectory,
   }: RunGitOptions = {},
 ): Promise<GitResult> {
   return new Promise((resolve, reject) => {
     const command = `git ${args[0] ?? ""}`;
-    const child = spawn(findGit(), ["-C", directory, ...args], {
+    const location =
+      gitDirectory === undefined
+        ? []
+        : // The file system monitor is a program too, and would keep the directory open.
+          [
+            ...["-c", "core.fsmonitor=false"],
+            ...[`--git-dir=${gitDirectory}`, `--work-tree=${directory}`],
+          ];
+    const child = spawn(findGit(), ["-C", directory, ...location, ...args], {
       env: gitEnvironment(),
       stdio: ["ignore", "pipe", "pipe"],
       windowsHide: true,
@@ -102,6 +116,8 @@ function gitEnvironment(): NodeJS.ProcessEnv {
     GIT_TERMINAL_PROMPT: "0",
     // Do not take locks that could make an agent's own Git commands fail.
     GIT_OPTIONAL_LOCKS: "0",
+    // Replacements can make a commit look different from what it contains, and are not pushed.
+    GIT_NO_REPLACE_OBJECTS: "1",
     LC_ALL: "C",
   };
 }

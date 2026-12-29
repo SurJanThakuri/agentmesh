@@ -99,6 +99,8 @@ export const invitations = pgTable(
     createdAt: timestamp("created_at").notNull(),
     expiresAt: timestamp("expires_at").notNull(),
     acceptedBy: uuid("accepted_by").references(() => users.id),
+    /** Missing if it was created before this was recorded. */
+    createdBy: uuid("created_by").references(() => users.id),
   },
   (table) => [
     uniqueIndex("invitations_hash_unique").on(table.hash),
@@ -301,6 +303,7 @@ export const events = pgTable(
   (table) => [
     uniqueIndex("events_id_unique").on(table.id),
     index("events_project_sequence").on(table.projectId, table.sequence),
+    index("events_project_correlation").on(table.projectId, table.correlationId),
   ],
 );
 

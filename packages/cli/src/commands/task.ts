@@ -6,7 +6,7 @@ import {
 } from "@agentmesh/sdk";
 import { Option, type Command } from "commander";
 import { pickAgent, pickTask, type App } from "../app.js";
-import { fields, list, short, type Result } from "../output.js";
+import { fields, list, oneLine, short, type Result } from "../output.js";
 import { agentOption, integer } from "./options.js";
 
 const STATUSES = [
@@ -193,7 +193,7 @@ export function addTaskCommands(app: App): Command {
     .action(
       app.project(async (client, reference: string, { yes }: { yes?: true }) => {
         const { id, title } = await pickTask(client, reference);
-        await app.confirm(`Delete task "${title}"?`, yes);
+        await app.confirm(`Delete task "${oneLine(title)}"?`, yes);
         await client.tasks.delete(id);
         return { data: { id, deleted: true }, text: `Deleted task ${short(id)}` };
       }),
@@ -276,5 +276,8 @@ export function addTaskCommands(app: App): Command {
 function taskResult(task: Task, verb = "Task"): Result {
   const { id, title, status } = task;
   const prefix = verb === "Task" ? "Task" : `${verb} task`;
-  return { data: task, text: `${prefix} ${short(id)} (${status.replaceAll("_", " ")}): ${title}` };
+  return {
+    data: task,
+    text: `${prefix} ${short(id)} (${status.replaceAll("_", " ")}): ${oneLine(title)}`,
+  };
 }

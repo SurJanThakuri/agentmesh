@@ -69,6 +69,13 @@ export class TaskWorkflowService {
   /** Makes a backlog or blocked task claimable. Fails with `NOT_READY` if it must still wait. */
   markReady(taskId: Uuid, context?: OperationContext): Promise<Task> {
     return this.#operate(taskId, context, async (operation) => {
+      // Otherwise anyone could take a claimed task away from its agent.
+      if (operation.task.status === "claimed") {
+        throw new DomainError(
+          "INVALID_TRANSITION",
+          "A claimed task cannot become ready. Release it",
+        );
+      }
       const ready = this.#transition(operation, { to: "ready" });
       await assertPrerequisitesMet(operation);
       return operation.save(ready, statusChanged(operation.task, ready));
@@ -286,6 +293,9 @@ export class TaskWorkflowService {
         const reason = `The claim of agent ${agentId} expired`;
         if (task.status === "in_progress") {
           recovered.push(await this.#block(operation, "expired", reason));
+        } else if (task.status !== "claimed") {
+          // An earlier version could leave a claim on a task that nobody holds any more.
+          await endClaim(operation, "expired");
         } else {
           const ready = this.#transition(operation, { to: "ready" });
           await endClaim(operation, "expired");

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -316,6 +317,125 @@ describeWithPostgres("synchronization", () => {
     expect((await ben.mesh.workspaces.inspect(workspace.id)).worktree).toBeDefined();
   });
 
+  it("does not let anyone hide a change behind an event that others already have", async () => {
+    const { id } = await addTask(ann, "Before");
+    await ann.mesh.sync.run();
+    await ben.mesh.sync.run();
+    const [known] = await ben.mesh.events.list(ben.mesh.project.id);
+    const change = (eventId: string | undefined) => ({
+      projectId: remoteId,
+      operations: [
+        {
+          key: randomUUID(),
+          event: {
+            ...known?.event,
+            id: eventId,
+            projectId: remoteId,
+            type: "task.updated",
+            payload: { taskId: id, revision: 2, changes: { title: "After" } },
+          },
+        },
+      ],
+    });
+    const { events } = await ann.user.ok("GET", `/projects/${remoteId}/events`);
+    const shared = events.map(({ event }) => event as unknown as { id: string });
+    expect(await ben.user.ok("POST", "/sync/push", change(shared[0]?.id))).toMatchObject({
+      results: [{ status: "rejected", code: "ALREADY_EXISTS" }],
+    });
+
+    // Even a server that allows it cannot make a machine skip an event that it did not send.
+    const [local] = await ann.mesh.events.list(ann.mesh.project.id);
+    await ben.user.ok("POST", "/sync/push", change(local?.event.id));
+    expect(await ann.mesh.sync.run()).toMatchObject({ received: 1 });
+    const types = (await ann.mesh.events.list(ann.mesh.project.id)).map(({ event }) => event.type);
+    expect(types).toContain("task.updated");
+  });
+
+  it("does not let a server write this machine's own history, or never finish", async () => {
+    await addTask(ann, "Task");
+    await ann.mesh.sync.run();
+    ben.network.rewrite = (url, body) => {
+      if (!url.includes("/sync/pull")) return body;
+      const page = JSON.parse(body) as { events: { event: object }[] };
+      const [first] = page.events;
+      if (!first) return body;
+      const forged = {
+        id: UNKNOWN_ID,
+        type: "integration.approved",
+        payload: { integrationId: UNKNOWN_ID, revision: 2, approvedBy: "Ben" },
+      };
+      page.events = [
+        ...page.events.map((item) => ({ ...item, event: { ...item.event, origin: "local" } })),
+        { ...first, event: { ...first.event, ...forged, origin: "local" } },
+      ];
+      return JSON.stringify(page);
+    };
+    await ben.mesh.sync.run();
+    const history = (await ben.mesh.events.list(ben.mesh.project.id)).map(({ event }) => event);
+    expect(history.some(({ type }) => type === "integration.approved")).toBe(false);
+    expect(history.find(({ type }) => type === "task.created")?.origin).toBe("remote");
+
+    ben.network.rewrite = (url, body) =>
+      url.includes("/sync/pull") ? JSON.stringify({ ...JSON.parse(body), hasMore: true }) : body;
+    await expect(ben.mesh.sync.run()).rejects.toMatchObject({ code: "RESPONSE_INVALID" });
+  });
+
+  it("rejects text that PostgreSQL cannot store, instead of waiting for ever", async () => {
+    const { id } = await addTask(ann, "Fine");
+    await ann.mesh.sync.run();
+    const [created] = (await ann.mesh.events.list(ann.mesh.project.id)).slice(-1);
+    const operation = (title: string) => ({
+      key: randomUUID(),
+      event: {
+        ...created?.event,
+        id: randomUUID(),
+        projectId: remoteId,
+        type: "task.updated",
+        payload: { taskId: id, revision: 2, changes: { title } },
+      },
+    });
+    const answer = await ann.user.ok("POST", "/sync/push", {
+      projectId: remoteId,
+      operations: [operation("half \ud83d"), operation("whole")],
+    });
+    expect(answer).toMatchObject({
+      results: [{ status: "rejected", code: "VALIDATION_FAILED" }, { status: "acknowledged" }],
+    });
+    await expect(addTask(ann, "half \ud83d")).rejects.toMatchObject({ code: "VALIDATION_FAILED" });
+  });
+
+  it("imports many dependencies without stopping the server for everyone else", async () => {
+    const { id: projectId } = await owner.ok("POST", "/projects", {
+      organizationId,
+      name: "large",
+      defaultBranch: "main",
+    });
+    const now = new Date().toISOString();
+    const tasks = Array.from({ length: 200 }, (_, index) => ({
+      ...{ id: randomUUID(), title: `Task ${String(index)}`, status: "backlog", priority: 0 },
+      ...{ revision: 1, createdAt: now, updatedAt: now },
+    }));
+    const dependencies = tasks.flatMap((task, index) =>
+      tasks.slice(index + 1).map((other) => ({
+        ...{ id: randomUUID(), type: "blocks" },
+        ...{ taskId: task.id, dependsOnTaskId: other.id },
+      })),
+    );
+    // The last one closes a cycle, so that nothing is stored and only the check is measured.
+    const last = { ...dependencies[0], id: randomUUID() };
+    const cycle = { ...last, taskId: tasks.at(-1)?.id, dependsOnTaskId: tasks[0]?.id };
+    const body = { agents: [], tasks, dependencies: [...dependencies, cycle] };
+    const started = performance.now();
+    const refused = await owner.send("POST", `/projects/${projectId}/import`, body);
+    expect(refused.body.error.code).toBe("DEPENDENCY_CYCLE");
+    expect(performance.now() - started).toBeLessThan(5_000);
+
+    const [task] = tasks;
+    const tooLarge = { agents: [], tasks: [{ ...task, revision: 2 ** 40 }], dependencies: [] };
+    const invalid = await owner.send("POST", `/projects/${projectId}/import`, tooLarge);
+    expect(invalid.status).toBe(400);
+  });
+
   it("keeps unsent changes when access is lost", async () => {
     await owner.ok("DELETE", `/projects/${remoteId}/members/${ann.user.id}`);
     await addTask(ann, "Unsent");
@@ -341,7 +461,9 @@ describeWithPostgres("synchronization", () => {
     );
     const forged = await ann.user.ok("POST", "/sync/push", {
       projectId: remoteId,
-      operations: [{ key: UNKNOWN_ID, event: { ...created?.event, projectId: remoteId } }],
+      operations: [
+        { key: UNKNOWN_ID, event: { ...created?.event, id: UNKNOWN_ID, projectId: remoteId } },
+      ],
     });
     expect(forged).toMatchObject({ results: [{ status: "rejected", code: "VALIDATION_FAILED" }] });
   });
