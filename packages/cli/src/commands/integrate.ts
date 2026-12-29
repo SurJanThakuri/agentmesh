@@ -2,7 +2,26 @@ import { userInfo } from "node:os";
 import { describeIntegration, type AgentMeshClient, type Integration } from "@agentmesh/sdk";
 import { pick, pickWorkspace, type App } from "../app.js";
 import { EXIT } from "../errors.js";
-import { list, short, type Result } from "../output.js";
+import { list, oneLine, short, type Result } from "../output.js";
+
+/** Complete commit IDs, because a branch could be named like the start of one. */
+async function describeChanges(
+  { integrations }: AgentMeshClient,
+  { id, baseCommit, resultCommit }: { id: string; baseCommit: string; resultCommit: string },
+): Promise<string[]> {
+  const files = (await integrations.listChanges(id)).map(
+    ({ path, previousPath, change, additions = 0, deletions = 0 }) => {
+      const from = previousPath === undefined ? "" : `${oneLine(previousPath)} -> `;
+      const counts = `(+${String(additions)} -${String(deletions)})`;
+      return `  ${change.padEnd(8)} ${from}${oneLine(path)} ${counts}`;
+    },
+  );
+  return [
+    "Changed files:",
+    ...files,
+    `To read the changes: git --no-replace-objects diff ${baseCommit} ${resultCommit}`,
+  ];
+}
 
 export function addIntegrationCommands(app: App): void {
   const integrate = app.program
@@ -73,17 +92,11 @@ export function addIntegrationCommands(app: App): void {
           resultCommit !== undefined &&
           status !== "validating"
         ) {
-          const files = (await integrations.listChanges(id)).map(
-            ({ path, change, additions = 0, deletions = 0 }) =>
-              `  ${change.padEnd(8)} ${path} (+${String(additions)} -${String(deletions)})`,
-          );
           app.notice(
             [
-              "Changed files:",
-              ...files,
-              `To read the changes: git diff ${short(baseCommit)} ${short(resultCommit)}`,
+              ...(await describeChanges(client, { id, baseCommit, resultCommit })),
               "Checks to run:",
-              ...integrations.checks.map((command) => `  ${command}`),
+              ...integrations.checks.map((command) => `  ${oneLine(command)}`),
               "Checks run code from these changes with your permissions. They are not sandboxed.",
             ].join("\n"),
           );
@@ -110,7 +123,15 @@ export function addIntegrationCommands(app: App): void {
     .action(
       app.project(async (client, reference: string, { by }: { by?: string }) => {
         const integration = await pickIntegration(client, reference);
-        app.notice(describeIntegration(integration));
+        const { resultCommit } = integration;
+        app.notice(
+          [
+            describeIntegration(integration),
+            ...(resultCommit === undefined
+              ? []
+              : await describeChanges(client, { ...integration, resultCommit })),
+          ].join("\n"),
+        );
         await app.confirmInPerson(`Approve this for ${integration.targetBranch}?`);
         return report(await client.integrations.approve(integration.id, by ?? userInfo().username));
       }),

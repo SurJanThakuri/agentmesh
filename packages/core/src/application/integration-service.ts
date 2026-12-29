@@ -413,7 +413,11 @@ export class IntegrationService {
     if (!worktree || worktree.missing || worktree.incomplete) {
       return problem("workspace_unavailable", "has no usable worktree");
     }
-    const { head, branch, uncommitted } = await git.inspectWorktree(path, workspace.baseCommit);
+    const { head, branch, uncommitted } = await git.inspectWorktree(
+      project.repositoryRoot,
+      path,
+      workspace.baseCommit,
+    );
     if (branch !== branchName) {
       return problem("workspace_unavailable", `does not have its branch ${branchName} checked out`);
     }
@@ -475,8 +479,9 @@ export class IntegrationService {
     for (const { workspaceId, commit } of sources) {
       if (await git.isAncestor(root, commit, current)) continue;
       const name = workspaces.find(({ id }) => id === workspaceId)?.name ?? workspaceId;
-      const { tree, conflictingFiles } = await git.simulateMerge(root, current, commit);
-      if (conflictingFiles.length > 0) {
+      const merge = await git.simulateMerge(root, current, commit);
+      const { tree, conflicted, conflictingFiles } = merge;
+      if (conflicted) {
         const earlier = current === baseCommit ? "" : " after the workspaces before it";
         return {
           type: "merge_conflict",
@@ -579,7 +584,11 @@ export class IntegrationService {
       if (!workspace || workspace.status === "integrated") continue;
       const worktree = await git.findWorktree(project.repositoryRoot, workspace.path);
       if (!worktree || worktree.missing) continue;
-      const { head, uncommitted } = await git.inspectWorktree(workspace.path, commit);
+      const { head, uncommitted } = await git.inspectWorktree(
+        project.repositoryRoot,
+        workspace.path,
+        commit,
+      );
       if (head !== commit || uncommitted.length > 0) {
         withNewWork.push(workspace);
         continue;

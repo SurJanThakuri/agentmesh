@@ -1,5 +1,6 @@
 import { styleText } from "node:util";
 import { Command, CommanderError } from "commander";
+import manifest from "../package.json" with { type: "json" };
 import { App, type Io } from "./app.js";
 import { addAgentCommands } from "./commands/agent.js";
 import { addConflictCommands, addOwnershipCommands } from "./commands/conflict.js";
@@ -13,14 +14,12 @@ import { addWorkspaceCommands } from "./commands/workspace.js";
 import { describeError, EXIT } from "./errors.js";
 import { clean } from "./output.js";
 
-const VERSION = "0.0.0";
-
 /** Runs one command and returns its exit code. Never throws. */
 export async function run(args: readonly string[], io: Io): Promise<number> {
   const json = args.includes("--json");
   const program = new Command("agentmesh")
     .description("Coordinate coding agents that work on one repository in parallel")
-    .version(VERSION)
+    .version(manifest.version)
     .option("--json", "print results and errors as JSON")
     .option("--no-color", "do not color messages")
     .option("--verbose", "show technical details of errors")

@@ -47,6 +47,36 @@ async function setup() {
   };
 }
 
+describe("a claim that someone else interferes with", () => {
+  it("is not ended by marking the task ready", async () => {
+    const { workflow, agentId, createReadyTask, activeClaim } = await setup();
+    const id = await createReadyTask("t");
+    await workflow.claim(id, agentId);
+    await expect(workflow.markReady(id)).rejects.toThrow(withCode("INVALID_TRANSITION"));
+    expect(await activeClaim(id)).toBeDefined();
+    await workflow.start(id, agentId);
+  });
+
+  it("does not stop the recovery of others if an earlier version left it behind", async () => {
+    const { workflow, storage, projectId, agentId, otherId, createReadyTask, ...rest } =
+      await setup();
+    const broken = await createReadyTask("broken");
+    const expired = await createReadyTask("expired");
+    await workflow.claim(broken, agentId);
+    await workflow.claim(expired, otherId);
+    await storage.unitOfWork.write(async ({ tasks }) => {
+      const task = await tasks.get(broken);
+      if (!task) throw new Error("The task is missing");
+      const { assignedAgentId, ...unassigned } = task;
+      await tasks.update({ ...unassigned, status: "ready", revision: task.revision + 1 });
+    });
+    rest.advanceClock(LEASE_MS + 1);
+    const recovered = await workflow.recoverExpiredClaims(projectId);
+    expect(recovered.map(({ id }) => id)).toEqual([expired]);
+    await workflow.claim(broken, otherId);
+  });
+});
+
 describe("lifecycle", () => {
   it("takes a task from backlog to completed, through one round of changes", async () => {
     const { workflow, agentId, createTask, activeClaim, events } = await setup();

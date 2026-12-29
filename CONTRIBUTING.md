@@ -6,16 +6,18 @@ Read the [specification](docs/AGENTMESH_SPEC.md) first; it is the source of trut
 
 Use Yarn 4 through Corepack. Do not use npm: it ignores `yarn.lock`.
 
-| Command          | Purpose                                              |
-| ---------------- | ---------------------------------------------------- |
-| `yarn check`     | Everything CI runs                                   |
-| `yarn test`      | Tests once (`yarn test:watch` to watch)              |
-| `yarn typecheck` | Type-check all packages, tests and TypeScript config |
-| `yarn lint`      | ESLint, including package boundaries                 |
-| `yarn format`    | Apply Prettier                                       |
-| `yarn build`     | Build every package in parallel                      |
+| Command              | Purpose                                                                       |
+| -------------------- | ----------------------------------------------------------------------------- |
+| `yarn check`         | Everything CI runs                                                            |
+| `yarn test`          | Tests once (`yarn test:watch` to watch)                                       |
+| `yarn typecheck`     | Type-check all packages, tests and TypeScript config                          |
+| `yarn lint`          | ESLint, including package boundaries                                          |
+| `yarn format`        | Apply Prettier                                                                |
+| `yarn build`         | Build every package in parallel                                               |
+| `yarn test:packages` | Install the built packages elsewhere, and test them there. Needs `yarn build` |
+| `yarn bench`         | Measure the built packages. Needs `yarn build`                                |
 
-Tests and type checking read package source directly, so neither needs a build first.
+Other tests and type checking read package source directly, so neither needs a build first.
 
 ## Coding standards
 
@@ -35,6 +37,8 @@ Put tests in `packages/<name>/test/**/*.test.ts` and import the package by name,
 ## Changing the database
 
 Edit `packages/storage/src/schema.ts`, run `yarn workspace @agentmesh/storage db:generate --name <change>`, and review the SQL. Add `STRICT` to new tables by hand. For the server, edit `apps/server/src/database/schema.ts` and use `@agentmesh/server` instead; add triggers by hand. Never edit a migration that has been released.
+
+Upgrades are tested with real data from an older version: `packages/storage/test/fixtures/version-5.sql` for SQLite, and a test in `apps/server/test/program.test.ts` for PostgreSQL. When a release changes the tables, add the data of the version before it.
 
 ## Adding a package
 

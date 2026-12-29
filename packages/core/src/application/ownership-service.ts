@@ -16,6 +16,8 @@ import {
   type ServiceDependencies,
 } from "./support.js";
 
+const MAX_PER_TASK = 50;
+
 /** Records which files each task expects to change. This never locks files or blocks changes. */
 export class OwnershipService {
   readonly #dependencies: ServiceDependencies;
@@ -39,6 +41,13 @@ export class OwnershipService {
       const { task, project } = await loadTask(repositories, fields.taskId);
       if (task.status === "completed" || task.status === "cancelled") {
         throw new DomainError("INVALID_TRANSITION", `A ${task.status} task cannot own files`);
+      }
+      const declared = await repositories.ownerships.list(project.id);
+      if (declared.filter(({ taskId }) => taskId === task.id).length >= MAX_PER_TASK) {
+        throw new DomainError(
+          "VALIDATION_FAILED",
+          `A task can have at most ${String(MAX_PER_TASK)} declarations. Use wider patterns`,
+        );
       }
       if (fields.agentId !== undefined) await loadAgent(repositories, project, fields.agentId);
       const ownership: FileOwnership = {

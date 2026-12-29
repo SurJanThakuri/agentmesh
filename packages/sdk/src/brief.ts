@@ -26,13 +26,22 @@ export async function createBrief(
       candidate.status !== "archived" &&
       candidate.status !== "failed",
   );
-  const declared = await ownership.list(project.id);
+  const now = new Date().toISOString();
+  const finished = new Set(
+    (await tasks.list(project.id))
+      .filter(({ status }) => status === "completed" || status === "cancelled")
+      .map(({ id }) => id),
+  );
+  const declared = (await ownership.list(project.id)).filter(
+    (entry) =>
+      !finished.has(entry.taskId) && (entry.expiresAt === undefined || entry.expiresAt > now),
+  );
   const mine = declared.filter((entry) => entry.taskId === taskId);
   const others = declared.filter(
     (entry) => entry.taskId !== taskId && entry.ownershipType === "exclusive",
   );
   const patterns = (entries: typeof declared) =>
-    entries.map(({ pathPattern }) => `- ${pathPattern}`);
+    entries.map(({ pathPattern }) => `- ${oneLine(pathPattern)}`);
 
   const act = (tool: string, command: string) =>
     through === "mcp"
@@ -72,7 +81,8 @@ export async function createBrief(
     "",
     "## Task",
     "",
-    task.description ?? "There is no further description.",
+    // Quoted, so that nothing in it can look like one of the sections below.
+    task.description === undefined ? "There is no further description." : quote(task.description),
     ...(mine.length > 0 ? ["", "Files this task expects to change:", "", ...patterns(mine)] : []),
     ...(others.length > 0
       ? ["", "Files that other tasks expect to change. Avoid them:", "", ...patterns(others)]
@@ -97,4 +107,9 @@ export async function createBrief(
 }
 
 const oneLine = (text: string): string => text.replaceAll(/\s+/g, " ");
+const quote = (text: string): string =>
+  text
+    .split(/\r\n|[\n\v\f\r\u0085\u2028\u2029]/)
+    .map((line) => `> ${line}`.trimEnd())
+    .join("\n");
 const statusText = ({ status }: Task): string => status.replaceAll("_", " ");

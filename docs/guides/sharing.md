@@ -45,7 +45,7 @@ The server checks every change again. It rejects, for example, an edit of a task
 
 ## Your token
 
-It is stored in `.agentmesh/credentials.json` in your home directory, or in the directory that `AGENTMESH_HOME` names. It is not encrypted. It is sent only to the server you entered it for, and only over HTTPS, except to your own machine. For a certificate from a private authority, set `NODE_EXTRA_CA_CERTS`.
+It is stored in `.agentmesh/credentials.json` in your home directory, or in the directory that `AGENTMESH_HOME` names. It is not encrypted. On macOS and Linux only you can read the file. On Windows it has the permissions of the directory it is in, so do not point `AGENTMESH_HOME` at a shared one. The token is sent only to the server you entered it for, and only over HTTPS, except to your own machine. For a certificate from a private authority, set `NODE_EXTRA_CA_CERTS`.
 
 > **Agents that can run commands can read this file** and act as you on the server, including completing tasks if you are a maintainer. Use a token of a user who is only a contributor for such agents if that matters.
 

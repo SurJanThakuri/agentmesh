@@ -1,5 +1,7 @@
 export interface Worktree {
   path: string;
+  /** The checked-out commit. */
+  head: string;
   /** True for the repository's main working tree, which must never be removed. */
   primary: boolean;
   /** Git still lists this worktree, but its directory is gone. */
@@ -46,7 +48,9 @@ export interface TargetComparison {
 }
 
 export interface SimulatedMerge {
-  /** Empty if Git can merge the commits. */
+  /** Whether Git could not merge everything. */
+  conflicted: boolean;
+  /** Can be empty even in a conflict, for example about the name of a directory. */
   conflictingFiles: string[];
   /** The tree that the merge would produce. */
   tree: string;
@@ -92,10 +96,16 @@ export interface GitWorktrees {
     worktree: { path: string; branch: string; commit: string },
   ): Promise<void>;
   findWorktree(repositoryRoot: string, path: string): Promise<Worktree | undefined>;
-  inspectWorktree(path: string, baseCommit: string): Promise<WorktreeInspection>;
+  /** Changes inside submodules are not seen. */
+  inspectWorktree(
+    repositoryRoot: string,
+    path: string,
+    baseCommit: string,
+  ): Promise<WorktreeInspection>;
   /**
-   * Deletes a worktree's directory, including ignored files. Its branch is kept.
-   * Fails if there are uncommitted or untracked files, unless `discardChanges` is set.
+   * Deletes a worktree's directory, including ignored files. Its branch is kept. Unless
+   * `discardChanges` is set, this fails if there are uncommitted or untracked files, or files
+   * whose changes Git does not show.
    */
   removeWorktree(
     repositoryRoot: string,
@@ -125,8 +135,8 @@ export interface GitIntegration extends GitWorktrees {
 
   /**
    * Moves a branch from one commit to a later one, and updates the files wherever it is checked
-   * out. Fails without changing anything if the branch is no longer at `from`, or if uncommitted
-   * or untracked files would be overwritten.
+   * out. Fails without changing anything if the branch is no longer at `from`, or if uncommitted,
+   * untracked or ignored files would be overwritten.
    */
   fastForwardBranch(
     repositoryRoot: string,

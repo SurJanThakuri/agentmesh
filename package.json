@@ -13,12 +13,15 @@
     "packages/*"
   ],
   "scripts": {
+    "bench": "node scripts/benchmark.ts",
     "build": "yarn workspaces foreach --all --parallel --exclude agentmesh run build",
-    "check": "yarn format:check && yarn lint && yarn typecheck && yarn test && yarn build",
+    "check": "yarn format:check && yarn lint && yarn typecheck && yarn test && yarn build && yarn test:packages",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint . --max-warnings 0",
+    "release:check": "node scripts/release-check.ts",
     "test": "vitest run",
+    "test:packages": "vitest run --config vitest.packages.config.ts",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit"
   },

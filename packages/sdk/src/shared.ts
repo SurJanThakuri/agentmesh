@@ -26,6 +26,7 @@ import {
 } from "@agentmesh/protocol";
 import { z } from "zod";
 import type { RequestOptions, ServerConnection } from "./connection.js";
+import { RemoteError } from "./errors.js";
 
 /** A project has one ID on its server and another on each machine. */
 export interface SharedProjectIds {
@@ -45,6 +46,9 @@ function moveEvent(event: AgentMeshEvent, projectId: Uuid): AgentMeshEvent {
   );
   return { ...event, projectId, payload } as AgentMeshEvent;
 }
+
+/** What a server can know about. It must not write a machine's history of its own work. */
+const SHARED_EVENT = /^(?:project|agent|task)\./;
 
 export function createRemoteProject(
   connection: ServerConnection,
@@ -72,12 +76,17 @@ export function createRemoteProject(
         syncPageSchema,
         { signal, timeoutMs: 60_000 },
       );
+      if (page.hasMore && page.cursor <= cursor) {
+        throw new RemoteError("RESPONSE_INVALID", "The server repeats the same page of events");
+      }
       return {
         ...page,
-        events: page.events.map(({ sequence, event }) => ({
-          sequence,
-          event: moveEvent(event, local),
-        })),
+        events: page.events
+          .filter(({ event }) => SHARED_EVENT.test(event.type))
+          .map(({ sequence, event }) => ({
+            sequence,
+            event: { ...moveEvent(event, local), origin: "remote" as const },
+          })),
         ...(state && {
           state: {
             ...state,

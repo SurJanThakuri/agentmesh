@@ -174,10 +174,11 @@ export class SyncService {
           return false;
         }
         for (const { event } of page.events) {
-          // The server refers to the local event if the change came from here.
           const { id, correlationId } = event;
           if (await sync.hasEvent(id)) continue;
-          if (correlationId !== undefined && (await sync.hasEvent(correlationId))) continue;
+          // The server refers to the local event if the change came from here. Others choose their
+          // own references, so only events that were really sent count.
+          if (correlationId !== undefined && (await sync.hasQueued(correlationId))) continue;
           await events.append(event);
           received += 1;
         }

@@ -7,7 +7,7 @@
 - **Integration has separate steps:** plan, validate, approve, apply. Only applying and rolling back change a branch.
 - **The merged commit is built once, while planning,** with `git merge-tree` and `git commit-tree`. What was validated and approved is exactly what is applied. A plan is outdated as soon as its target branch moves, and must be made again.
 - **Every workspace gets a merge commit**, in dependency order. Agents' commits are never rewritten.
-- **Applying only moves the target branch forward.** Git refuses if an uncommitted or untracked file would be overwritten. Unrelated local edits are kept.
+- **Applying only moves the target branch forward.** It is refused if an uncommitted, untracked or ignored file would be overwritten. Unrelated local edits are kept.
 - **Rolling back moves the branch back,** and is refused once a newer commit or another branch, remote branch or tag contains the result. After that, `git revert` is the safe tool.
 - **Nothing is deleted.** Source workspaces and branches stay, and task statuses do not change. Each validated result is kept under `refs/agentmesh/integrations/<id>`, even after a rollback.
 - **Interruptions are repaired** by `recover`, or by applying or rolling back again.

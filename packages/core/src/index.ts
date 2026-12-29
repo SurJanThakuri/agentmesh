@@ -41,7 +41,7 @@ export type * from "./checks.js";
 export { describeIntegration } from "./domain/integration.js";
 export { touchedPaths } from "./domain/conflicts.js";
 export type { WorkspaceEvidence } from "./domain/conflicts.js";
-export { findDependencyCycle } from "./domain/dependency-graph.js";
+export { findDependencyCycle, hasDependencyCycle } from "./domain/dependency-graph.js";
 export { matchesPath, patternsOverlap } from "./domain/path-pattern.js";
 export { planTasks } from "./domain/readiness.js";
 export type { PlannedTask } from "./domain/readiness.js";

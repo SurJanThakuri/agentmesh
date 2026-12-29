@@ -88,7 +88,11 @@ export class WorkspaceService {
     if (await git.branchExists(root, branchName)) {
       throw new DomainError("ALREADY_EXISTS", `Branch ${branchName} already exists`);
     }
-    const baseCommit = await git.resolveCommit(root, baseRef ?? project.defaultBranch);
+    const baseCommit = await git.resolveCommit(
+      root,
+      // A tag with the same name would otherwise be used instead.
+      baseRef ?? `refs/heads/${project.defaultBranch}`,
+    );
     const path = await git.prepareWorktreePath(root, this.#settings.directory, fields.name);
 
     const now = clock.now();
@@ -170,7 +174,8 @@ export class WorkspaceService {
 
     // Check everything before deleting anything.
     const removeBranch = deleteBranch && (await git.branchExists(root, branchName));
-    if (removeBranch && !(await git.isMerged(root, branchName, project.defaultBranch))) {
+    const target = `refs/heads/${project.defaultBranch}`;
+    if (removeBranch && !(await git.isMerged(root, branchName, target))) {
       throw new DomainError(
         "UNMERGED_BRANCH",
         `Branch ${branchName} has commits that are not on ${project.defaultBranch}`,
@@ -178,7 +183,7 @@ export class WorkspaceService {
     }
     const worktree = await git.findWorktree(root, path);
     if (worktree && !worktree.missing && discard !== "everything") {
-      assertNothingLost(await git.inspectWorktree(path, workspace.baseCommit), discard);
+      assertNothingLost(await git.inspectWorktree(root, path, workspace.baseCommit), discard);
     }
 
     // If this is interrupted, removing the workspace again finishes the job.
@@ -244,7 +249,7 @@ export class WorkspaceService {
     const worktree = await git.findWorktree(project.repositoryRoot, path);
     if (!worktree) return undefined;
     if (worktree.missing || worktree.incomplete) return undefined;
-    return git.inspectWorktree(path, baseCommit);
+    return git.inspectWorktree(project.repositoryRoot, path, baseCommit);
   }
 
   async #refresh(

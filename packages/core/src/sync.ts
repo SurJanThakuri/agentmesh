@@ -47,6 +47,8 @@ export interface SyncReader {
   /** Rises with every operation that is queued. */
   lastQueued(): Promise<number>;
   hasEvent(id: string): Promise<boolean>;
+  /** Whether an event was made here and queued for the server. */
+  hasQueued(eventId: string): Promise<boolean>;
 }
 
 export interface SyncStore extends SyncReader {

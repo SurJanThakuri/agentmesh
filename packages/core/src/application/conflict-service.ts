@@ -72,7 +72,10 @@ export class ConflictService {
       }),
     );
     const branch = project.defaultBranch;
-    const target = { branch, commit: await git.resolveCommit(project.repositoryRoot, branch) };
+    const target = {
+      branch,
+      commit: await git.resolveCommit(project.repositoryRoot, `refs/heads/${branch}`),
+    };
 
     const { evidence, skipped } = await this.#measure(project, workspaces, target.commit);
     const findings = [
@@ -142,11 +145,10 @@ export class ConflictService {
           skip("Its worktree is missing or incomplete");
           continue;
         }
-        const head = await git.resolveCommit(workspace.path, "HEAD");
-        const fork = await git.compareWithTarget(root, head, targetCommit);
+        const fork = await git.compareWithTarget(root, worktree.head, targetCommit);
         // Compare with the fork point, not the original base, so that commits merged in from the
         // target branch do not count as this workspace's changes.
-        const inspection = await git.inspectWorktree(workspace.path, fork.mergeBase);
+        const inspection = await git.inspectWorktree(root, workspace.path, fork.mergeBase);
         evidence.push({
           workspace,
           ...fork,
@@ -167,14 +169,17 @@ export class ConflictService {
     evidence: readonly WorkspaceEvidence[],
     target: ConflictReport["target"],
   ): Promise<Finding[]> {
+    const { git } = this.#dependencies;
     const findings: Finding[] = [];
     for (const item of evidence) {
       const stale = findStaleBase(item, target.branch);
       if (!stale) continue;
       findings.push(stale);
       if (item.commitsAhead === 0) continue;
-      const files = await this.#conflictingFiles(project, item.head, target.commit);
-      if (files.length > 0) findings.push(mergeConflictWithTarget(item, target.branch, files));
+      const merge = await git.simulateMerge(project.repositoryRoot, item.head, target.commit);
+      if (merge.conflicted) {
+        findings.push(mergeConflictWithTarget(item, target.branch, merge.conflictingFiles));
+      }
     }
     return findings;
   }
@@ -194,21 +199,17 @@ export class ConflictService {
         !bothHaveCommits ||
         (await git.isAncestor(root, a.head, b.head)) ||
         (await git.isAncestor(root, b.head, a.head));
-      const conflicting = stacked ? [] : await this.#conflictingFiles(project, a.head, b.head);
-      if (conflicting.length > 0) findings.push(mergeConflictBetween(a, b, conflicting));
-      const overlap = findFileOverlap(a, b, { conflicting, stacked });
+      const merge = stacked ? undefined : await git.simulateMerge(root, a.head, b.head);
+      const conflicting = merge?.conflictingFiles ?? [];
+      if (merge?.conflicted) findings.push(mergeConflictBetween(a, b, conflicting));
+      const overlap = findFileOverlap(a, b, {
+        conflicting,
+        stacked,
+        mergeable: !merge?.conflicted,
+      });
       if (overlap) findings.push(overlap);
     }
     return findings;
-  }
-
-  async #conflictingFiles(project: Project, ours: string, theirs: string): Promise<string[]> {
-    const { conflictingFiles } = await this.#dependencies.git.simulateMerge(
-      project.repositoryRoot,
-      ours,
-      theirs,
-    );
-    return conflictingFiles;
   }
 
   async #save(

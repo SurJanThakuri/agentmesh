@@ -21,6 +21,7 @@ export default defineConfig({
         test: {
           name: "local",
           include: ["packages/*/test/**/*.test.ts", "tests/**/*.test.ts"],
+          exclude: ["tests/packages/**"], // See vitest.packages.config.ts.
         },
       },
       {

@@ -14,6 +14,8 @@ export interface Network {
   delivered: string[];
   /** Runs once, after the server has answered the next request to this path. */
   beforeAnswer: { path: string; run: () => Promise<void> } | undefined;
+  /** Changes answers, as a dishonest server would. */
+  rewrite: ((url: string, body: string) => string) | undefined;
   close: () => Promise<void>;
 }
 
@@ -24,6 +26,7 @@ export async function createNetwork(targetPort: number): Promise<Network> {
     condition: "good",
     delivered: [],
     beforeAnswer: undefined,
+    rewrite: undefined,
     close: () =>
       new Promise((resolve) => {
         server.close(() => {
@@ -50,8 +53,10 @@ export async function createNetwork(targetPort: number): Promise<Network> {
               request.socket.destroy();
               return;
             }
-            response.writeHead(answer.statusCode ?? 500, answer.headers);
-            response.end(Buffer.concat(chunks));
+            const body = Buffer.concat(chunks);
+            const { "content-length": _, ...headers } = answer.headers;
+            response.writeHead(answer.statusCode ?? 500, headers);
+            response.end(network.rewrite ? network.rewrite(url, body.toString("utf8")) : body);
           };
           const { beforeAnswer } = network;
           if (beforeAnswer && url.includes(beforeAnswer.path)) {

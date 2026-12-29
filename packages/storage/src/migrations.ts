@@ -1,4 +1,6 @@
+import { rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import BetterSqlite3 from "better-sqlite3";
 import { readMigrationFiles } from "drizzle-orm/migrator";
 import { StorageError } from "./errors.js";
 import type { SqliteDatabase } from "./database.js";
@@ -26,6 +28,7 @@ export function migrate(database: SqliteDatabase): void {
         );
       }
       if (applied === migrations.length) return;
+      if (applied > 0) backUp(database, applied);
 
       for (const migration of migrations.slice(applied)) {
         for (const statement of migration.sql) database.exec(statement);
@@ -38,4 +41,20 @@ export function migrate(database: SqliteDatabase): void {
     })
     .immediate();
   database.pragma("foreign_keys = ON");
+}
+
+/**
+ * Saves the database as it was before an upgrade, next to it. The caller holds the write lock, so
+ * a second connection sees exactly what is about to be upgraded.
+ */
+function backUp({ name }: SqliteDatabase, version: number): void {
+  const target = `${name}.version-${String(version)}.backup`;
+  // Left by an upgrade that did not finish, or before an older database was put back.
+  rmSync(target, { force: true });
+  const reader = new BetterSqlite3(name, { readonly: true });
+  try {
+    reader.prepare("VACUUM INTO ?").run(target);
+  } finally {
+    reader.close();
+  }
 }

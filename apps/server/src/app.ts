@@ -28,6 +28,8 @@ export async function createApp(options: AppOptions): Promise<FastifyInstance> {
     logger: { level: logLevel, redact: ["req.headers.authorization"] },
     trustProxy: behindProxy,
     bodyLimit: 256 * 1024,
+    // Otherwise a client that never finishes its request would keep its connection.
+    requestTimeout: 60_000,
     ...(tls && { https: { cert: tls.cert, key: tls.key } }),
   } as object);
 
@@ -52,10 +54,19 @@ export async function createApp(options: AppOptions): Promise<FastifyInstance> {
   );
 
   await app.register(rateLimit, {
+    global: false,
     max: requestsPerMinute,
     timeWindow: "1 minute",
     errorResponseBuilder: (_, { after }): Error =>
       new ServerError("RATE_LIMITED", `Too many requests. Try again in ${after}`),
+  });
+
+  // Before authentication, so that guessing tokens is limited too.
+  const limit = app.rateLimit();
+  const limitSecrets = app.rateLimit({ max: 20 });
+  app.addHook("onRequest", async (request, reply) => {
+    const chosen = request.routeOptions.config.usesSecrets ? limitSecrets : limit;
+    await chosen.call(app, request, reply);
   });
 
   app.decorateRequest("user", null);

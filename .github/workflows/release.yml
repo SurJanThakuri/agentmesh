@@ -1,0 +1,38 @@
+name: Release
+
+# Uploads the packages to npm, where they wait until a maintainer approves them.
+# See docs/guides/releasing.md. Nothing can be uploaded while the packages are private.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: npm
+    permissions:
+      contents: read
+      # Lets npm recognize this workflow, so that no npm token has to be stored.
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: corepack enable
+      - run: yarn install --immutable
+      - run: yarn release:check "$GITHUB_REF_NAME"
+      - run: yarn build
+      - run: yarn workspaces foreach --all --topological --no-private npm publish --staged --access public --tolerate-republish
+        env:
+          # npm supports this only for public repositories.
+          YARN_NPM_PUBLISH_PROVENANCE: ${{ github.event.repository.visibility == 'public' }}

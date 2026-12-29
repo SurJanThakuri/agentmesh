@@ -1,5 +1,5 @@
 import { lstat, mkdir, realpath, writeFile } from "node:fs/promises";
-import { basename, join, relative } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import {
   AgentService,
   ConflictService,
@@ -72,7 +72,7 @@ export interface InitProjectOptions extends OpenProjectOptions {
 /** Creates the configuration and local database, and opens the project. */
 export async function initProject(options: InitProjectOptions): Promise<AgentMeshClient> {
   const git = new GitCli();
-  const root = await git.findRepositoryRoot(options.directory);
+  const root = await findRoot(git, options.directory);
   const defaultBranch = options.defaultBranch ?? (await git.currentBranch(root));
   if (defaultBranch === undefined) {
     throw new DomainError("VALIDATION_FAILED", "No branch is checked out. Name the default branch");
@@ -129,7 +129,7 @@ export async function openAny(
   directory: string,
 ): Promise<{ client: AgentMeshClient; unitOfWork: LocalUnitOfWork }> {
   const git = new GitCli();
-  const root = await git.findRepositoryRoot(directory);
+  const root = await findRoot(git, directory);
   const configPath = join(root, DIRECTORY, CONFIG_FILE);
   const config = await readConfig(configPath);
   await assertRealDirectory(join(root, DIRECTORY));
@@ -189,6 +189,31 @@ export async function openAny(
     await storage.close();
     throw error;
   }
+}
+
+/**
+ * An agent can replace the `.git` file of its workspace, and so make Git report a repository of its
+ * own, whose settings run commands. A workspace must therefore belong to the project it is in.
+ */
+async function findRoot(git: GitCli, directory: string): Promise<string> {
+  const root = await git.findRepositoryRoot(directory);
+  const start = resolve(await realpath(directory));
+  for (let parent = dirname(start); parent !== dirname(parent); parent = dirname(parent)) {
+    const configPath = join(parent, DIRECTORY, CONFIG_FILE);
+    if (relative(parent, root) === "" || !(await lstat(configPath).catch(() => undefined)))
+      continue;
+    const { workspace } = await readConfig(configPath);
+    const inside = [join(parent, DIRECTORY), resolve(parent, workspace.directory)].some(
+      (owned) => !/^\.\.(?:[\\/]|$)/.test(relative(owned, start)),
+    );
+    if (inside) {
+      throw new ClientError(
+        "UNSAFE_LOCATION",
+        `${start} is a workspace of ${parent}, but its .git file names another repository`,
+      );
+    }
+  }
+  return root;
 }
 
 /** Creates the project's record if needed, and updates it from the configuration. */

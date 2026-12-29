@@ -1,5 +1,8 @@
+import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { sql } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
+import { hashSecret } from "../src/access.js";
 import { createApp, describe as describeError } from "../src/app.js";
 import { readConfig } from "../src/config.js";
 import { assertMigrated, migrate } from "../src/database/migrate.js";
@@ -67,6 +70,43 @@ describeWithPostgres("database", () => {
     await expect(assertMigrated(first.pool)).rejects.toMatchObject({ code: "SCHEMA_TOO_NEW" });
     await expect(migrate(first.pool)).rejects.toMatchObject({ code: "SCHEMA_TOO_NEW" });
     await Promise.all(databases.map((database) => database.close()));
+  });
+
+  it("keeps its data when it is upgraded from the first version", async () => {
+    const database = openDatabase(await createDatabase());
+    const { pool } = database;
+    const initial = new URL("../migrations/0000_initial.sql", import.meta.url);
+    await pool.query((await readFile(initial, "utf8")).replaceAll("--> statement-breakpoint", ""));
+    await pool.query(
+      "CREATE TABLE schema_version (id boolean PRIMARY KEY DEFAULT true CHECK (id), applied integer NOT NULL)",
+    );
+    await pool.query("INSERT INTO schema_version (applied) VALUES (1)");
+    const [organizationId, code] = [randomUUID(), "ami_from-the-first-version"];
+    await pool.query("INSERT INTO organizations VALUES ($1, 'Old', now())", [organizationId]);
+    await pool.query(
+      "INSERT INTO invitations (id, organization_id, role, hash, created_at, expires_at) VALUES ($1, $2, 'owner', $3, now(), now() + interval '1 day')",
+      [randomUUID(), organizationId, hashSecret(code)],
+    );
+    await expect(assertMigrated(pool)).rejects.toMatchObject({ code: "SCHEMA_OUTDATED" });
+    expect(await migrate(pool)).toBe(1);
+    await assertMigrated(pool);
+
+    const app = await createApp({
+      database,
+      requestsPerMinute: 100,
+      behindProxy: false,
+      logLevel: "silent",
+    });
+    const joined = await new Client(app, "", "").ok("POST", "/auth/invitations/accept", {
+      code,
+      name: "Ann",
+    });
+    const ann = new Client(app, joined.user.id, joined.accessToken?.token ?? "");
+    expect((await ann.ok("GET", "/organizations")).organizations).toMatchObject([
+      { id: organizationId, name: "Old", role: "owner" },
+    ]);
+    await app.close();
+    await database.close();
   });
 
   it("does not allow history to change", async () => {

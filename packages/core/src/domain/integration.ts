@@ -43,7 +43,7 @@ export function describeIntegration(integration: Integration): string {
   if (issues.length > 0) {
     lines.push("", "## Issues", "");
     for (const { message, files } of issues) {
-      lines.push(`- ${message}`, ...files.map((file) => `  - ${file}`));
+      lines.push(`- ${oneLine(message)}`, ...files.map((file) => `  - ${oneLine(file)}`));
     }
   }
   lines.push("", "## Checks", "");
@@ -55,7 +55,10 @@ export function describeIntegration(integration: Integration): string {
     );
   }
   for (const { command, status: result, durationMs } of checks) {
-    lines.push(`- ${result.replaceAll("_", " ")}: ${command} (${String(durationMs)} ms)`);
+    lines.push(`- ${result.replaceAll("_", " ")}: ${oneLine(command)} (${String(durationMs)} ms)`);
   }
   return `${lines.join("\n")}\n`;
 }
+
+/** File names can contain line breaks, which could imitate other parts of the report. */
+const oneLine = (text: string): string => text.replaceAll(/\s+/g, " ");

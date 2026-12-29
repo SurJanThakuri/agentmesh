@@ -67,10 +67,11 @@ export function addSyncCommands(app: App): void {
           ...(options.create && {
             createIn: options.organization ? { organizationId: options.organization } : {},
           }),
-          beforeUpload: ({ tasks, agents }) =>
+          beforeUpload: ({ tasks, agents, server: address, projectId }) =>
             app.confirm(
               `This uploads ${String(tasks)} tasks with their descriptions and ` +
-                `${String(agents)} agents, where the project's members can read them. Continue?`,
+                `${String(agents)} agents to ${projectId === undefined ? "a new project" : `project ${projectId}`} ` +
+                `on ${address}, where the project's members can read them. Continue?`,
               options.yes,
             ),
         });

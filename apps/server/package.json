@@ -3,9 +3,14 @@
   "version": "0.0.0",
   "private": true,
   "description": "Optional server that coordinates shared tasks between developers",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SurJanThakuri/agentmesh.git",
+    "directory": "apps/server"
+  },
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.18.0"
   },
   "bin": {
     "agentmesh-server": "./dist/main.js"

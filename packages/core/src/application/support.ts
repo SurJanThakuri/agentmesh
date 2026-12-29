@@ -39,12 +39,24 @@ interface Schema<T> {
 }
 
 export function parse<T>(schema: Schema<T>, input: unknown): T {
+  if (hasBrokenText(input)) {
+    throw new DomainError(
+      "VALIDATION_FAILED",
+      "Text contains half of a character, such as an emoji",
+    );
+  }
   const result = schema.safeParse(input);
   if (result.success) return result.data;
   const details = result.error.issues.map(({ path, message }) =>
     path.length > 0 ? `${path.map(String).join(".")}: ${message}` : message,
   );
   throw new DomainError("VALIDATION_FAILED", details.join("; "), { cause: result.error });
+}
+
+/** Text cut in the middle of a character. Not every database can store it. */
+function hasBrokenText(value: unknown): boolean {
+  if (typeof value === "string") return /\p{Surrogate}/u.test(value);
+  return typeof value === "object" && value !== null && Object.values(value).some(hasBrokenText);
 }
 
 export function found<T>(entity: T | undefined, kind: string, id: Uuid): T {

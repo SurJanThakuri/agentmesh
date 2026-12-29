@@ -1,7 +1,7 @@
 import type { RemoveWorkspaceOptions } from "@agentmesh/sdk";
 import { Option } from "commander";
 import { pickAgent, pickTask, pickWorkspace, type App } from "../app.js";
-import { fields, list, short } from "../output.js";
+import { fields, list, oneLine, short } from "../output.js";
 
 export function addWorkspaceCommands(app: App): void {
   const workspace = app.program
@@ -73,7 +73,7 @@ export function addWorkspaceCommands(app: App): void {
         const uncommitted = new Set(worktree.uncommitted);
         const files = worktree.changedFiles.map(
           ({ path, change }) =>
-            `  ${change.padEnd(8)} ${path}${uncommitted.has(path) ? " (uncommitted)" : ""}`,
+            `  ${change.padEnd(8)} ${oneLine(path)}${uncommitted.has(path) ? " (uncommitted)" : ""}`,
         );
         return {
           data: inspection,
@@ -135,8 +135,12 @@ export function addWorkspaceCommands(app: App): void {
               ...(worktree?.ignored ?? []),
             ];
             if (lost.length > 0) {
-              app.notice(`These will be deleted from ${path}:\n${lost.join("\n")}`);
+              app.notice(`These will be deleted from ${path}:\n${lost.map(oneLine).join("\n")}`);
               await app.confirm(`Permanently delete ${String(lost.length)} files or folders?`, yes);
+            }
+            if (discard === "everything" && worktree?.headUnreachable) {
+              app.notice(`Commit ${worktree.head} is on no branch or tag, so it would be lost`);
+              await app.confirm("Permanently delete the commits that are on no branch?", yes);
             }
           }
           const removal: RemoveWorkspaceOptions = {

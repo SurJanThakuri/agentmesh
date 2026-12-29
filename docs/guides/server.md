@@ -15,7 +15,7 @@ node apps/server/dist/main.js create-user "Ann"
 node apps/server/dist/main.js serve
 ```
 
-- `migrate` creates or updates the tables. Run it again after each update. `serve` refuses to start with tables of another version. There is no way back to an older version, so back up the database first.
+- `migrate` creates or updates the tables. Run it again after each update. `serve` refuses to start with tables of another version. There is no way back to an older version, so [back up the database](upgrading.md#the-server) first.
 - `create-user` prints an access token once. Use it for the first person. That person creates an organization through the API, and invites the others.
 - `serve` runs until it receives `SIGTERM` or `SIGINT`, and finishes the requests that have started.
 
@@ -34,7 +34,9 @@ The server refuses to listen beyond this machine without TLS or a proxy, because
 
 With `AGENTMESH_BEHIND_PROXY=true`, the server believes the client address that the proxy reports. Make sure that clients cannot reach the server directly, and that the proxy replaces any `X-Forwarded-For` header that a client sends.
 
-Request limits are counted in memory, so each running server counts separately.
+Request limits are counted in memory, so each running server counts separately. Requests that use an access token or invitation code to create or accept secrets are limited to 20 per minute.
+
+If PostgreSQL runs on another machine, encrypt that connection too: add `?sslmode=verify-full` to its address.
 
 ## What the server knows
 

@@ -1,4 +1,4 @@
-import { AgentMeshError, DomainError, findDependencyCycle } from "@agentmesh/core";
+import { AgentMeshError, DomainError, hasDependencyCycle } from "@agentmesh/core";
 import {
   agentMeshEventSchema,
   importInputSchema,
@@ -11,9 +11,11 @@ import {
   type SyncState,
   type Uuid,
 } from "@agentmesh/protocol";
+import { and, eq, or } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
+import { events } from "../database/schema.js";
 import {
   idFrom,
   parse,
@@ -101,6 +103,7 @@ class OperationRejected extends Error {
 /** Repeats a change that a client made to its copy, under the server's own rules. */
 async function applyOperation(scope: ProjectScope, event: AgentMeshEvent): Promise<void> {
   try {
+    await requireNewEvent(scope, event.id);
     await applyEvent(scope, event);
   } catch (error) {
     if (error instanceof AgentMeshError && statusOf(error as AgentMeshError) < 500) {
@@ -108,6 +111,18 @@ async function applyOperation(scope: ProjectScope, event: AgentMeshEvent): Promi
     }
     throw error;
   }
+}
+
+/** Others recognize their own changes by this ID, so using one again would hide a change. */
+async function requireNewEvent({ tx, project }: ProjectScope, id: Uuid): Promise<void> {
+  const [known] = await tx
+    .select({ id: events.id })
+    .from(events)
+    .where(
+      and(eq(events.projectId, project.id), or(eq(events.id, id), eq(events.correlationId, id))),
+    )
+    .limit(1);
+  if (known) throw new DomainError("ALREADY_EXISTS", `Event ${id} already exists`);
 }
 
 async function applyEvent(scope: ProjectScope, event: AgentMeshEvent): Promise<void> {
@@ -244,16 +259,13 @@ async function importWork(scope: ProjectScope, input: ImportInput): Promise<obje
       throw new DomainError("VALIDATION_FAILED", `Agent ${assignedAgentId} is missing`);
     }
   }
-  const checked: ImportInput["dependencies"] = [];
-  for (const dependency of input.dependencies) {
-    const { taskId, dependsOnTaskId } = dependency;
+  for (const { taskId, dependsOnTaskId } of input.dependencies) {
     if (!taskIds.has(taskId) || !taskIds.has(dependsOnTaskId)) {
       throw new DomainError("VALIDATION_FAILED", "A dependency refers to a missing task");
     }
-    if (findDependencyCycle(checked, dependency)) {
-      throw new DomainError("DEPENDENCY_CYCLE", "The dependencies contain a cycle");
-    }
-    checked.push(dependency);
+  }
+  if (hasDependencyCycle(input.dependencies)) {
+    throw new DomainError("DEPENDENCY_CYCLE", "The dependencies contain a cycle");
   }
 
   const now = new Date().toISOString();

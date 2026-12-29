@@ -3,9 +3,14 @@
   "version": "0.0.0",
   "private": true,
   "description": "Git worktree operations for AgentMesh, using the native Git CLI",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SurJanThakuri/agentmesh.git",
+    "directory": "packages/git"
+  },
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.18.0"
   },
   "sideEffects": false,
   "exports": {

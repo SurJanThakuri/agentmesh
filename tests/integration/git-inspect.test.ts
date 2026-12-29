@@ -3,8 +3,9 @@ import { addWorktree, cli, commitAll, createRepository, git, write } from "../su
 
 describe("inspectWorktree", () => {
   it("reports a new worktree as clean", async () => {
-    const { path, commit } = await addWorktree(createRepository());
-    expect(await cli.inspectWorktree(path, commit)).toEqual({
+    const root = createRepository();
+    const { path, commit } = await addWorktree(root);
+    expect(await cli.inspectWorktree(root, path, commit)).toEqual({
       head: commit,
       branch: "agentmesh/one",
       commitsSinceBase: 0,
@@ -16,7 +17,8 @@ describe("inspectWorktree", () => {
   });
 
   it("separates committed, uncommitted, untracked and ignored files", async () => {
-    const { path, commit } = await addWorktree(createRepository());
+    const root = createRepository();
+    const { path, commit } = await addWorktree(root);
     git(path, "mv", "old name.txt", "new name.txt");
     write(path, "image.bin", "\0\0binary");
     commitAll(path, "Work");
@@ -24,7 +26,7 @@ describe("inspectWorktree", () => {
     write(path, "src/tab é.txt", "untracked");
     write(path, "ignored/deep/file.txt", "x");
 
-    const result = await cli.inspectWorktree(path, commit);
+    const result = await cli.inspectWorktree(root, path, commit);
     expect(result.commitsSinceBase).toBe(1);
     expect(result.changedFiles).toEqual([
       { path: "image.bin", change: "added" },
@@ -53,7 +55,7 @@ describe("inspectWorktree", () => {
     git(path, "mv", "old name.txt", "new name.txt");
     git(path, "rm", "--quiet", "--force", ".gitignore");
 
-    const result = await cli.inspectWorktree(path, commit);
+    const result = await cli.inspectWorktree(root, path, commit);
     expect(result.uncommitted).toEqual([".gitignore", "new name.txt", "readme.txt"]);
     expect(result.changedFiles).toMatchObject([
       { path: ".gitignore", change: "deleted" },
@@ -63,12 +65,13 @@ describe("inspectWorktree", () => {
   });
 
   it("detects commits that are on no branch", async () => {
-    const { path, commit } = await addWorktree(createRepository());
+    const root = createRepository();
+    const { path, commit } = await addWorktree(root);
     git(path, "switch", "--quiet", "--detach");
-    expect(await cli.inspectWorktree(path, commit)).toMatchObject({ headUnreachable: false });
+    expect(await cli.inspectWorktree(root, path, commit)).toMatchObject({ headUnreachable: false });
     write(path, "lost.txt", "x");
     commitAll(path, "Detached work");
-    const result = await cli.inspectWorktree(path, commit);
+    const result = await cli.inspectWorktree(root, path, commit);
     expect(result).toMatchObject({ headUnreachable: true });
     expect(result).not.toHaveProperty("branch");
   });

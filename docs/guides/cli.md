@@ -51,6 +51,8 @@ To work on the same tasks from several machines, see [sharing a project](sharing
 | `integration.allowedSecrets`      | `[]`                    | Names of secret-looking environment variables that checks may see, not values |
 | `sync`                            | none                    | The server and its project, set by `agentmesh sync connect`                   |
 
+> **Changes inside submodules are not seen.** AgentMesh reports which commit of a submodule a workspace uses, not the files edited in it. It does not remove a workspace whose submodules are checked out unless you agree to discard them.
+
 > **Checks run agents' code with your permissions, before anyone approves it, and without a sandbox.** Read the changes first. `integrate validate` shows them and asks; `--yes` skips the question.
 
 ## Scripts
@@ -71,3 +73,5 @@ To work on the same tasks from several machines, see [sharing a project](sharing
 ## When something was interrupted
 
 `agentmesh doctor` lists interrupted or abandoned work, and changes nothing. `agentmesh doctor --fix` repairs it: expired claims end, statuses are corrected, and leftover validation checkouts are deleted. It never deletes a workspace.
+
+For updates, backups and other problems, see [upgrading and troubleshooting](upgrading.md).

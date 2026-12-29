@@ -8,7 +8,7 @@ import {
   organizationRoleSchema,
   type Uuid,
 } from "@agentmesh/protocol";
-import { and, asc, desc, eq, inArray, isNull, lt } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, lt, or } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import {
@@ -33,8 +33,7 @@ import {
 import { ServerError } from "../errors.js";
 import { idFrom, parse, userOf, type Requests } from "../requests.js";
 
-/** For requests that create or use secrets. */
-const strict = { rateLimit: { max: 20, timeWindow: "1 minute" } };
+const strict = { usesSecrets: true } as const;
 const roleInput = z.strictObject({ role: organizationRoleSchema });
 
 /** Users, access tokens, organizations and their members. */
@@ -226,6 +225,7 @@ export function addOrganizationRoutes(app: FastifyInstance, requests: Requests):
         hash: hashSecret(code),
         createdAt: new Date(now).toISOString(),
         expiresAt,
+        createdBy: userId,
       });
       await audit(tx, {
         organizationId,
@@ -236,6 +236,52 @@ export function addOrganizationRoutes(app: FastifyInstance, requests: Requests):
       return { id, code, role, expiresAt };
     });
     return reply.status(201).send(invitation);
+  });
+
+  app.get("/organizations/:id/invitations", async (request) => {
+    const { id: userId } = userOf(request);
+    const organizationId = idFrom(request);
+    const open = await requests.read(async (tx) => {
+      await requireOrganizationRole(tx, userId, organizationId, "owner");
+      return tx
+        .select({
+          id: invitations.id,
+          role: invitations.role,
+          createdBy: invitations.createdBy,
+          createdAt: invitations.createdAt,
+          expiresAt: invitations.expiresAt,
+        })
+        .from(invitations)
+        .where(and(unused(organizationId), gt(invitations.expiresAt, new Date().toISOString())))
+        .orderBy(asc(invitations.createdAt), asc(invitations.id));
+    });
+    return { invitations: open };
+  });
+
+  app.delete("/organizations/:id/invitations/:invitationId", (request, reply) => {
+    const { id: actorId } = userOf(request);
+    const organizationId = idFrom(request);
+    const invitationId = idFrom(request, "invitationId");
+    return requests.write(
+      request,
+      reply,
+      (tx) => lockAsOwner(tx, actorId, organizationId),
+      async (_, tx) => {
+        const [revoked] = await tx
+          .delete(invitations)
+          .where(and(unused(organizationId), eq(invitations.id, invitationId)))
+          .returning({ id: invitations.id });
+        if (!revoked) {
+          throw new DomainError("NOT_FOUND", `Invitation ${invitationId} was not found`);
+        }
+        await audit(tx, {
+          organizationId,
+          actorId,
+          action: "invitation.revoked",
+          details: { invitationId },
+        });
+      },
+    );
   });
 
   app.put("/organizations/:id/members/:userId", (request, reply) => {
@@ -255,6 +301,7 @@ export function addOrganizationRoutes(app: FastifyInstance, requests: Requests):
           .returning({ userId: organizationMembers.userId });
         if (!changed) throw new DomainError("NOT_FOUND", `Member ${userId} was not found`);
         await assertHasOwner(tx, organizationId);
+        if (role !== "owner") await revokeInvitationsBy(tx, { organizationId, userId, actorId });
         await audit(tx, {
           organizationId,
           actorId,
@@ -286,6 +333,7 @@ export function addOrganizationRoutes(app: FastifyInstance, requests: Requests):
           .returning({ userId: organizationMembers.userId });
         if (!removed) throw new DomainError("NOT_FOUND", `Member ${userId} was not found`);
         await assertHasOwner(tx, organizationId);
+        await revokeInvitationsBy(tx, { organizationId, userId, actorId });
         const own = tx
           .select({ id: projects.id })
           .from(projects)
@@ -336,6 +384,34 @@ const member = (organizationId: Uuid, userId: Uuid) =>
     eq(organizationMembers.organizationId, organizationId),
     eq(organizationMembers.userId, userId),
   );
+
+const unused = (organizationId: Uuid) =>
+  and(eq(invitations.organizationId, organizationId), isNull(invitations.acceptedBy));
+
+/** Someone who may not invite people any more must not come back with a code they kept. */
+async function revokeInvitationsBy(
+  tx: Transaction,
+  { organizationId, userId, actorId }: { organizationId: Uuid; userId: Uuid; actorId: Uuid },
+): Promise<void> {
+  const revoked = await tx
+    .delete(invitations)
+    .where(
+      and(
+        unused(organizationId),
+        // Without a known creator, it could be theirs.
+        or(eq(invitations.createdBy, userId), isNull(invitations.createdBy)),
+      ),
+    )
+    .returning({ id: invitations.id });
+  for (const { id: invitationId } of revoked) {
+    await audit(tx, {
+      organizationId,
+      actorId,
+      action: "invitation.revoked",
+      details: { invitationId },
+    });
+  }
+}
 
 /** Changes to an organization's members run one at a time, so that one owner always remains. */
 async function lock(tx: Transaction, organizationId: Uuid): Promise<void> {
