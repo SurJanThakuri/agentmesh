@@ -1,6 +1,7 @@
 import { existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import {
+  diagnoseProject,
   initProject,
   openProject,
   type AgentMeshClient,
@@ -143,6 +144,25 @@ describe("the client", () => {
     await expect(events.list(projectId, { limit: 0 })).rejects.toThrow(
       withCode("VALIDATION_FAILED"),
     );
+  });
+
+  it("notices a default branch that is not the main branch", async () => {
+    const notices = async (client: AgentMeshClient) =>
+      (await diagnoseProject(client)).filter(({ level }) => level === "notice");
+    const root = createRepository();
+    git(root, "branch", "develop");
+    const client = await init({ directory: root, defaultBranch: "develop" });
+    expect(await notices(client)).toEqual([
+      {
+        level: "notice",
+        subject: "Default branch",
+        message: "The settings use develop, but the repository's main branch is main",
+      },
+    ]);
+
+    git(root, "branch", "--move", "main", "other");
+    expect(await notices(client)).toEqual([]);
+    expect(await notices(await init({ directory: createRepository() }))).toEqual([]);
   });
 
   it("refuses work after it was closed", async () => {

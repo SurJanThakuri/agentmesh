@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Agent, Integration, Task, Workspace } from "@agentmesh-dev/sdk";
 import { describe, expect, it } from "vitest";
@@ -146,6 +146,24 @@ describe("the agentmesh command", () => {
     expect((await text("doctor", "--fix")).stdout).toContain(
       "[repaired] Workspace one is now failed",
     );
+  });
+
+  it("mentions an unexpected default branch without treating it as a problem", async () => {
+    const { root, configPath, json, text } = await setupCli();
+    expect((await text("doctor")).stdout).not.toContain("[notice]");
+    git(root, "branch", "develop");
+    const config = JSON.parse(readFileSync(configPath, "utf8")) as { project: object };
+    config.project = { ...config.project, defaultBranch: "develop" };
+    write(root, ".agentmesh/config.json", JSON.stringify(config));
+
+    const { code, stdout } = await text("doctor");
+    expect(code).toBe(0);
+    expect(stdout).toContain(
+      "[notice] Default branch: The settings use develop, but the repository's main branch is main",
+    );
+    expect(stdout).toContain("No problems found");
+    expect(stdout).not.toContain("--fix");
+    expect(await json("doctor")).toMatchObject({ healthy: true });
   });
 
   it("works as a program, from several processes at once", async () => {

@@ -4,6 +4,7 @@ Each release gets a section named after its version. Until 1.0, any release can 
 
 ## Unreleased
 
+- `agentmesh doctor` mentions it if `project.defaultBranch` is not the repository's main branch. This is only a notice, because it can be intended.
 - Checks can run in a Docker container, without access to your files, secrets or network. See `integration.sandbox`.
 - `agentmesh init` now uses the repository's main branch as the default, not the branch that happens to be checked out. If you set up a project while on another branch, check `project.defaultBranch` in `.agentmesh/config.json`.
 
