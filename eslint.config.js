@@ -33,7 +33,7 @@ const boundary = (name, group, message) => ({
 });
 
 export default defineConfig(
-  globalIgnores(["**/dist/", "**/coverage/", ".yarn/"]),
+  globalIgnores(["**/dist/", "**/coverage/", ".yarn/", ".agentmesh/"]),
   js.configs.recommended,
   {
     files: ["**/*.ts"],
