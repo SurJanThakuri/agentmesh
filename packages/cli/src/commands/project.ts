@@ -15,7 +15,10 @@ export function addProjectCommands(app: App): void {
     .command("init")
     .description("set up AgentMesh in this repository")
     .option("--name <name>", "project name (default: the directory's name)")
-    .option("--default-branch <branch>", "branch to integrate into (default: the current one)")
+    .option(
+      "--default-branch <branch>",
+      "branch to integrate into (default: the remote's, main or master)",
+    )
     .action(
       app.plain(async (options: { name?: string; defaultBranch?: string }) => {
         const client = await initProject({ directory: app.directory, ...options });

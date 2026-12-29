@@ -56,6 +56,23 @@ export class GitCli implements GitIntegration {
     return realPath(main.path);
   }
 
+  /** The remote's default branch, or else `main` or `master`, if it exists here. */
+  async mainBranch(repositoryRoot: string): Promise<string | undefined> {
+    const prefix = "refs/remotes/origin/";
+    const { stdout } = await runGit(repositoryRoot, ["symbolic-ref", "--quiet", `${prefix}HEAD`], {
+      expectedExitCodes: [0, 1],
+    });
+    const remote = stdout.trim();
+    for (const name of [
+      remote.startsWith(prefix) ? remote.slice(prefix.length) : "",
+      "main",
+      "master",
+    ]) {
+      if (name !== "" && (await this.branchExists(repositoryRoot, name))) return name;
+    }
+    return undefined;
+  }
+
   /** The checked-out branch, or `undefined` if a commit is checked out directly. */
   async currentBranch(directory: string): Promise<string | undefined> {
     const { exitCode, stdout } = await runGit(

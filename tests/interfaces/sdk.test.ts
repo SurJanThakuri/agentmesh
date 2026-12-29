@@ -37,6 +37,22 @@ describe("opening a project", () => {
     ]);
   });
 
+  it("starts from the main branch, even while another one is checked out", async () => {
+    const root = createRepository();
+    git(root, "switch", "--quiet", "--create", "side");
+    expect((await init({ directory: root })).project.defaultBranch).toBe("main");
+
+    const cloned = createRepository();
+    git(cloned, "branch", "trunk");
+    git(cloned, "update-ref", "refs/remotes/origin/trunk", "trunk");
+    git(cloned, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/trunk");
+    expect((await init({ directory: cloned })).project.defaultBranch).toBe("trunk");
+
+    const other = createRepository();
+    git(other, "branch", "--move", "main", "develop");
+    expect((await init({ directory: other })).project.defaultBranch).toBe("develop");
+  });
+
   it("finds the same project from a subdirectory and from a workspace", async () => {
     const root = createRepository();
     const client = await init({ directory: root });
@@ -93,6 +109,7 @@ describe("opening a project", () => {
     const root = createRepository();
     const missing = init({ directory: root, defaultBranch: "missing" });
     await expect(missing).rejects.toThrow(withCode("NOT_FOUND"));
+    git(root, "branch", "--move", "main", "develop");
     git(root, "switch", "--quiet", "--detach");
     await expect(init({ directory: root })).rejects.toThrow(withCode("VALIDATION_FAILED"));
     expect(existsSync(join(root, ".agentmesh"))).toBe(false);

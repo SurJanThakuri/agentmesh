@@ -65,7 +65,7 @@ export interface OpenProjectOptions {
 export interface InitProjectOptions extends OpenProjectOptions {
   /** Defaults to the name of the repository's directory. */
   name?: string;
-  /** Defaults to the branch checked out in the main working tree. */
+  /** Defaults to the remote's default branch, `main` or `master`, or else the current branch. */
   defaultBranch?: string;
 }
 
@@ -73,7 +73,8 @@ export interface InitProjectOptions extends OpenProjectOptions {
 export async function initProject(options: InitProjectOptions): Promise<AgentMeshClient> {
   const git = new GitCli();
   const root = await findRoot(git, options.directory);
-  const defaultBranch = options.defaultBranch ?? (await git.currentBranch(root));
+  const defaultBranch =
+    options.defaultBranch ?? (await git.mainBranch(root)) ?? (await git.currentBranch(root));
   if (defaultBranch === undefined) {
     throw new DomainError("VALIDATION_FAILED", "No branch is checked out. Name the default branch");
   }
