@@ -44,6 +44,18 @@ export const configSchema = z.strictObject({
       allowedSecrets: z
         .array(z.string().regex(/^[A-Za-z_]\w*$/, "Use the name of an environment variable"))
         .default([]),
+      /** Runs the checks in a new Docker container instead of on this computer. */
+      sandbox: z
+        .strictObject({
+          image: z
+            .string()
+            .max(300)
+            .regex(/^[A-Za-z0-9][\w.:/@-]*$/, "Use the name of a Docker image, such as node:24"),
+          /** Also lets checks reach services on this computer and its network. */
+          network: z.boolean().default(false),
+          memoryMb: z.int().min(128).max(1_048_576).default(4_096),
+        })
+        .optional(),
     })
     .prefault({}),
   /** Set by connecting to a server. Colleagues who clone the repository then connect to the same. */

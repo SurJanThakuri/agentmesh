@@ -10,6 +10,7 @@ import {
   systemClock,
   TaskService,
   WorkspaceService,
+  type CheckSandbox,
   type GitIntegration,
   type IntegrationSettings,
 } from "@agentmesh-dev/core";
@@ -23,6 +24,7 @@ import { cli, commitAll, createRepository, temporaryDirectory, write } from "./s
 export async function setup(
   gitOverrides: Partial<GitIntegration> = {},
   settings: Partial<IntegrationSettings> = {},
+  sandbox?: CheckSandbox,
 ) {
   const root = createRepository();
   const storage = openStorage(join(temporaryDirectory(), "state.db"));
@@ -60,6 +62,7 @@ export async function setup(
       ...dependencies,
       checkRunner: new ShellCheckRunner(),
       settings,
+      ...(sandbox && { sandbox }),
     }),
     advanceClock: (ms: number) => {
       offsetMs += ms;

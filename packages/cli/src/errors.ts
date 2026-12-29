@@ -54,6 +54,7 @@ const setup: ReadonlySet<string> = new Set<ClientErrorCode | GitErrorCode | Stor
   "NOT_LOGGED_IN",
   "CREDENTIALS_INVALID",
   "GIT_NOT_FOUND",
+  "SANDBOX_UNAVAILABLE",
   "NOT_A_REPOSITORY",
   "GIT_COMMAND_FAILED",
   "GIT_TIMEOUT",

@@ -48,11 +48,38 @@ To work on the same tasks from several machines, see [sharing a project](sharing
 | `integration.checks`              | `[]`                    | Shell commands, run in order in a fresh checkout. Install dependencies first  |
 | `integration.checkTimeoutMinutes` | `15`                    | For each command                                                              |
 | `integration.allowedSecrets`      | `[]`                    | Names of secret-looking environment variables that checks may see, not values |
+| `integration.sandbox`             | none                    | Runs the checks in a container. See [below](#run-checks-in-a-container)       |
 | `sync`                            | none                    | The server and its project, set by `agentmesh sync connect`                   |
 
 > **Changes inside submodules are not seen.** AgentMesh reports which commit of a submodule a workspace uses, not the files edited in it. It does not remove a workspace whose submodules are checked out unless you agree to discard them.
 
-> **Checks run agents' code with your permissions, before anyone approves it, and without a sandbox.** Read the changes first. `integrate validate` shows them and asks; `--yes` skips the question.
+> **Checks run agents' code before anyone approves it.** Unless you set `integration.sandbox`, they run with your permissions and can reach your files. Read the changes first. `integrate validate` shows them and asks; `--yes` skips the question.
+
+### Run checks in a container
+
+With [Docker](https://docs.docker.com/get-started/get-docker/) installed, checks can run in a container instead of on your computer:
+
+```json
+"integration": {
+  "checks": ["yarn install --immutable", "yarn test"],
+  "sandbox": { "image": "node:24", "network": true }
+}
+```
+
+| Setting    | Default  | Meaning                                                     |
+| ---------- | -------- | ----------------------------------------------------------- |
+| `image`    | required | A Linux image with `sh` and the tools that your checks need |
+| `network`  | `false`  | Whether checks can use the network                          |
+| `memoryMb` | `4096`   | The most memory they can use together                       |
+
+Each validation gets a new container with a copy of the merged files, and nothing else from your computer: no directories, no Git history, and no environment variables except `CI` and those in `allowedSecrets`. Checks run one after another in the same container, which is then deleted. If Docker is not available, validation fails. It never falls back to running the checks directly.
+
+**Keep `network` off if you can.** With it, checks can send your code away, and can reach services on your computer and network, such as a local database. Installing dependencies usually needs it. To avoid that, build an image that already contains them.
+
+- Checks run as `root` in the container but without its special rights, so installing system packages fails. Put them in the image.
+- Some programs, such as PostgreSQL, refuse to run as `root`.
+- Files from Git LFS and submodules are missing, and Git commands do not work.
+- `agentmesh doctor` shows whether Docker can be used.
 
 ## Scripts
 

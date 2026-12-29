@@ -16,7 +16,7 @@ import {
   TaskWorkflowService,
   WorkspaceService,
 } from "@agentmesh-dev/core";
-import { GitCli, ShellCheckRunner } from "@agentmesh-dev/git";
+import { ContainerSandbox, GitCli, ShellCheckRunner } from "@agentmesh-dev/git";
 import type { Project } from "@agentmesh-dev/protocol";
 import { openStorage } from "@agentmesh-dev/storage";
 import { configSchema, createConfig, readConfig, type Config } from "./config.js";
@@ -65,7 +65,7 @@ export interface OpenProjectOptions {
 export interface InitProjectOptions extends OpenProjectOptions {
   /** Defaults to the name of the repository's directory. */
   name?: string;
-  /** Defaults to the branch checked out in the main working tree. */
+  /** Defaults to the remote's default branch, `main` or `master`, or else the current branch. */
   defaultBranch?: string;
 }
 
@@ -73,7 +73,8 @@ export interface InitProjectOptions extends OpenProjectOptions {
 export async function initProject(options: InitProjectOptions): Promise<AgentMeshClient> {
   const git = new GitCli();
   const root = await findRoot(git, options.directory);
-  const defaultBranch = options.defaultBranch ?? (await git.currentBranch(root));
+  const defaultBranch =
+    options.defaultBranch ?? (await git.mainBranch(root)) ?? (await git.currentBranch(root));
   if (defaultBranch === undefined) {
     throw new DomainError("VALIDATION_FAILED", "No branch is checked out. Name the default branch");
   }
@@ -174,6 +175,7 @@ export async function openAny(
       integrations: new IntegrationService({
         ...dependencies,
         checkRunner: new ShellCheckRunner(),
+        ...(integration.sandbox && { sandbox: new ContainerSandbox(integration.sandbox) }),
         settings: {
           checks: integration.checks,
           checkTimeoutMs: integration.checkTimeoutMinutes * 60_000,

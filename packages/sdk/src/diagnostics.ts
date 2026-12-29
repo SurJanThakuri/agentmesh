@@ -1,4 +1,4 @@
-import { GitCli } from "@agentmesh-dev/git";
+import { ContainerSandbox, GitCli } from "@agentmesh-dev/git";
 import type { AgentMeshClient } from "./client.js";
 
 /** The oldest Git with the merge simulation that AgentMesh uses. */
@@ -15,6 +15,17 @@ export interface Diagnosis {
 export async function diagnoseProject(client: AgentMeshClient): Promise<Diagnosis[]> {
   const { project, workflow, workspaces, integrations } = client;
   const found: Diagnosis[] = [await diagnoseGit()];
+  const { sandbox } = client.config.integration;
+  if (sandbox) {
+    const subject = "Sandbox for checks";
+    try {
+      await new ContainerSandbox(sandbox).assertAvailable();
+      found.push({ level: "ok", subject, message: `Docker, with the image ${sandbox.image}` });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      found.push({ level: "problem", subject, message });
+    }
+  }
 
   const now = new Date().toISOString();
   const tasks = new Map((await workflow.plan(project.id)).map(({ task }) => [task.id, task]));

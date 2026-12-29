@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { describeIntegration } from "@agentmesh-dev/core";
+import { describeIntegration, type CheckSandbox } from "@agentmesh-dev/core";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { cli, git, withCode } from "../support.js";
 import { setupPair } from "../workspace-support.js";
@@ -76,6 +76,39 @@ describe("validating an integration", () => {
       issues: [{ type: "interrupted" }],
     });
     expect(worktrees()).toBe(before);
+  });
+
+  it("runs checks only in the sandbox if there is one, and always closes it", async () => {
+    const calls: string[] = [];
+    const sandbox: CheckSandbox = {
+      open: ({ commit }) => {
+        calls.push(`open ${commit}`);
+        return Promise.resolve({
+          run: (command) => {
+            calls.push(command);
+            if (command === "crash") return Promise.reject(new Error("crashed"));
+            return Promise.resolve({ command, status: "passed", durationMs: 1, output: "" });
+          },
+          close: () => {
+            calls.push("close");
+            return Promise.resolve();
+          },
+        });
+      },
+    };
+    const works = await planOne({}, { checks: ["a", "b"] }, sandbox);
+    expect((await works.integrations.validate(works.plan.id)).status).toBe("ready");
+    expect(calls.splice(0)).toEqual([`open ${works.plan.resultCommit ?? ""}`, "a", "b", "close"]);
+    const crashes = await planOne({}, { checks: ["crash"] }, sandbox);
+    await expect(crashes.integrations.validate(crashes.plan.id)).rejects.toThrow("crashed");
+    expect(calls.at(-1)).toBe("close");
+    const unavailable = { open: () => Promise.reject(new Error("no sandbox")) };
+    const refused = await planOne({}, { checks: ["node --version"] }, unavailable);
+    await expect(refused.integrations.validate(refused.plan.id)).rejects.toThrow("no sandbox");
+    expect(await refused.integrations.get(refused.plan.id)).toMatchObject({
+      status: "failed",
+      checks: [],
+    });
   });
 
   it("says when no checks are configured", async () => {

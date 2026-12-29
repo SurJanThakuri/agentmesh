@@ -18,7 +18,7 @@ agentmesh init
 
 Then follow the [command guide](docs/guides/cli.md#a-complete-example), or [connect an agent](docs/guides/agents.md).
 
-> **Agents and checks run with your permissions, not in a sandbox.** Read [what AgentMesh protects](SECURITY.md) first.
+> **Agents run with your permissions.** So do checks, unless you [run them in a container](docs/guides/cli.md#run-checks-in-a-container). Read [what AgentMesh protects](SECURITY.md) first.
 
 ## Packages
 

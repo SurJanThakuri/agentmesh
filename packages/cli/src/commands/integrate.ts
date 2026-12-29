@@ -23,6 +23,20 @@ async function describeChanges(
   ];
 }
 
+function describeSandbox({ config }: AgentMeshClient): string {
+  const { sandbox } = config.integration;
+  if (!sandbox) {
+    return (
+      "Checks run code from these changes with your permissions. They are not sandboxed. " +
+      "Set integration.sandbox to run them in a container"
+    );
+  }
+  const network = sandbox.network
+    ? "with network access, also to services on this computer"
+    : "without network access";
+  return `Checks run in a new container of ${oneLine(sandbox.image)}, ${network}`;
+}
+
 export function addIntegrationCommands(app: App): void {
   const integrate = app.program
     .command("integrate")
@@ -97,7 +111,7 @@ export function addIntegrationCommands(app: App): void {
               ...(await describeChanges(client, { id, baseCommit, resultCommit })),
               "Checks to run:",
               ...integrations.checks.map((command) => `  ${oneLine(command)}`),
-              "Checks run code from these changes with your permissions. They are not sandboxed.",
+              describeSandbox(client),
             ].join("\n"),
           );
           await app.confirm("Run the checks?", yes);

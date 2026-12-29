@@ -1,8 +1,6 @@
 import { spawn } from "node:child_process";
-import { statSync } from "node:fs";
-import { delimiter, isAbsolute, join } from "node:path";
 import { GitError } from "./errors.js";
-import { cleanEnvironment, terminate } from "./process.js";
+import { cleanEnvironment, findProgram, terminate } from "./process.js";
 
 const DEFAULT_TIMEOUT_MS = 60_000;
 const DEFAULT_MAX_OUTPUT_BYTES = 64 * 1024 * 1024;
@@ -100,13 +98,8 @@ export function runGit(
  * repository containing `git.exe` could run its own program. Search PATH explicitly instead.
  */
 function findGit(): string {
-  if (process.platform !== "win32") return "git";
-  for (const entry of (process.env["PATH"] ?? "").split(delimiter)) {
-    const directory = entry.replace(/^"(.*)"$/, "$1");
-    if (!isAbsolute(directory)) continue;
-    const candidate = join(directory, "git.exe");
-    if (statSync(candidate, { throwIfNoEntry: false })?.isFile()) return candidate;
-  }
+  const git = findProgram("git");
+  if (git !== undefined) return git;
   throw new GitError("GIT_NOT_FOUND", "Git was not found. Install it and add it to PATH");
 }
 

@@ -12,7 +12,7 @@ import {
   type Uuid,
   type Workspace,
 } from "@agentmesh-dev/protocol";
-import type { CheckRunner } from "../checks.js";
+import type { CheckRunner, CheckSandbox, OpenSandbox } from "../checks.js";
 import { assertIntegrationTransition } from "../domain/integration.js";
 import { planTasks } from "../domain/readiness.js";
 import { DomainError } from "../errors.js";
@@ -47,6 +47,8 @@ export interface IntegrationSettings {
 export interface IntegrationServiceDependencies extends ServiceDependencies {
   git: GitIntegration;
   checkRunner: CheckRunner;
+  /** If given, checks run only there, and never on this computer. */
+  sandbox?: CheckSandbox;
   settings?: Partial<IntegrationSettings>;
 }
 
@@ -223,10 +225,13 @@ export class IntegrationService {
     if (integration.worktreePath !== undefined) {
       await this.#removeWorktree(project, integration.worktreePath);
     }
-    const path = await git.prepareWorktreePath(root, this.#settings.directory, id);
+    const { sandbox } = this.#dependencies;
+    const path = sandbox
+      ? undefined
+      : await git.prepareWorktreePath(root, this.#settings.directory, id);
     const started = await this.#change(
       integration,
-      { status: "validating", checks: [], issues: [], worktreePath: path },
+      { status: "validating", checks: [], issues: [], worktreePath: path ?? null },
       { type: "integration.validation_started" },
       context,
     );
@@ -235,15 +240,25 @@ export class IntegrationService {
     try {
       // Git would eventually delete a commit that nothing refers to.
       await git.keepCommit(root, id, commit);
-      await git.addDetachedWorktree(root, { path, commit });
-      checks = await this.#runChecks(path, signal);
+      if (path === undefined) {
+        checks = await this.#runInSandbox(root, commit, signal);
+      } else {
+        await git.addDetachedWorktree(root, { path, commit });
+        const { checkRunner } = this.#dependencies;
+        const { allowedSecrets } = this.#settings;
+        checks = await this.#runChecks(
+          (command, options) =>
+            checkRunner.run(command, { ...options, directory: path, allowedSecrets }),
+          signal,
+        );
+      }
     } catch (error) {
-      const removed = await this.#removeWorktree(project, path);
+      const removed = path === undefined || (await this.#removeWorktree(project, path));
       const message = error instanceof Error ? error.message : String(error);
       await this.#finishValidation(started, [], interrupted(message), context, removed);
       throw error;
     }
-    const removed = await this.#removeWorktree(project, path);
+    const removed = path === undefined || (await this.#removeWorktree(project, path));
     return this.#finishValidation(started, checks, undefined, context, removed);
   }
 
@@ -519,19 +534,37 @@ export class IntegrationService {
     }
   }
 
-  async #runChecks(directory: string, signal?: AbortSignal): Promise<CheckResult[]> {
-    const { checks, checkTimeoutMs: timeoutMs, allowedSecrets } = this.#settings;
+  /** Fails without running anything if there is no sandbox. */
+  async #runInSandbox(
+    repositoryRoot: string,
+    commit: string,
+    signal: AbortSignal | undefined,
+  ): Promise<CheckResult[]> {
+    const { sandbox } = this.#dependencies;
+    const { checks, checkTimeoutMs, allowedSecrets } = this.#settings;
+    if (!sandbox || checks.length === 0) return [];
+    const opened = await sandbox.open({
+      repositoryRoot,
+      commit,
+      allowedSecrets,
+      lifetimeMs: checks.length * checkTimeoutMs + VALIDATION_MARGIN_MS,
+      signal,
+    });
+    try {
+      return await this.#runChecks((command, options) => opened.run(command, options), signal);
+    } finally {
+      await opened.close();
+    }
+  }
+
+  async #runChecks(run: OpenSandbox["run"], signal?: AbortSignal): Promise<CheckResult[]> {
+    const { checks, checkTimeoutMs: timeoutMs } = this.#settings;
     const results: CheckResult[] = [];
     for (const command of checks) {
       const passing = results.every(({ status }) => status === "passed");
       results.push(
         passing
-          ? await this.#dependencies.checkRunner.run(command, {
-              directory,
-              timeoutMs,
-              allowedSecrets,
-              signal,
-            })
+          ? await run(command, { timeoutMs, signal })
           : { command, status: "skipped", durationMs: 0, output: "" },
       );
     }
