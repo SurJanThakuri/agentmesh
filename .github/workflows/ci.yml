@@ -30,4 +30,7 @@ jobs:
           package-manager-cache: false
       - run: corepack enable
       - run: yarn install --immutable
+      # The other systems already have PostgreSQL, which the server's tests need.
+      - if: runner.os == 'macOS'
+        run: brew install postgresql@18
       - run: yarn check

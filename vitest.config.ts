@@ -15,6 +15,23 @@ export default defineConfig({
     environment: "node",
     // Tests that run Git start many processes, which is slow on Windows and busy machines.
     testTimeout: 60_000,
-    include: ["packages/*/test/**/*.test.ts", "tests/**/*.test.ts"],
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "local",
+          include: ["packages/*/test/**/*.test.ts", "tests/**/*.test.ts"],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "server",
+          include: ["apps/server/test/**/*.test.ts"],
+          // Starts a private PostgreSQL server, only when these tests run.
+          globalSetup: ["apps/server/test/postgres.ts"],
+        },
+      },
+    ],
   },
 });

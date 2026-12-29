@@ -21,12 +21,12 @@ const infrastructure = [
 ];
 
 /**
- * @param {string} name package directory
+ * @param {string} name package directory, below `packages` unless it has a path
  * @param {string[]} group forbidden import patterns
  * @param {string} message
  */
 const boundary = (name, group, message) => ({
-  files: [`packages/${name}/src/**/*.ts`],
+  files: [`${name.includes("/") ? name : `packages/${name}`}/src/**/*.ts`],
   rules: {
     "@typescript-eslint/no-restricted-imports": ["error", { patterns: [{ group, message }] }],
   },
@@ -101,6 +101,17 @@ export default defineConfig(
       "!@agentmesh/sdk",
     ],
     "cli may depend only on sdk, mcp, adapters and protocol.",
+  ),
+  boundary(
+    "apps/server",
+    [
+      "@agentmesh/*",
+      "!@agentmesh/core",
+      "!@agentmesh/protocol",
+      "child_process",
+      "node:child_process",
+    ],
+    "the server may depend only on core and protocol, and never starts processes.",
   ),
   prettier,
 );

@@ -1,0 +1,34 @@
+{
+  "name": "@agentmesh/server",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Optional server that coordinates shared tasks between developers",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "agentmesh-server": "./dist/main.js"
+  },
+  "files": [
+    "dist",
+    "migrations"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "db:generate": "drizzle-kit generate"
+  },
+  "dependencies": {
+    "@agentmesh/core": "workspace:^",
+    "@agentmesh/protocol": "workspace:^",
+    "@fastify/rate-limit": "^11.3.1",
+    "drizzle-orm": "^0.45.4",
+    "fastify": "^5.12.10",
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.23.1",
+    "drizzle-kit": "^0.31.11"
+  }
+}

@@ -7,10 +7,11 @@ This page describes what is in the repository now. The [specification](../AGENTM
 ```text
 adapters <── cli ──> mcp ──> sdk ──┬──> storage ──┐
                                    │              ├──> core ──> protocol ──> zod
-                                   └──> git ──────┘
+                                   └──> git ──────┤
+                                      server ─────┘
 ```
 
-An arrow means "imports". Any package may also import those further right that ESLint allows, such as `protocol`. `storage` uses `better-sqlite3` and `drizzle-orm`. `git` runs the installed Git program. `storage` and `git` do not know about each other: services in `core` combine them. The graph has no cycles, and ESLint rejects imports that would create one.
+An arrow means "imports". Any package may also import those further right that ESLint allows, such as `protocol`. `storage` uses `better-sqlite3` and `drizzle-orm`. `git` runs the installed Git program. `server` is in `apps/`, and uses `fastify`, `pg` and `drizzle-orm`. `storage` and `git` do not know about each other: services in `core` combine them. The graph has no cycles, and ESLint rejects imports that would create one.
 
 | Package    | Responsibility                                        | Must not import                            |
 | ---------- | ----------------------------------------------------- | ------------------------------------------ |
@@ -22,10 +23,7 @@ An arrow means "imports". Any package may also import those further right that E
 | `mcp`      | Tools for one agent, limited by its capabilities      | Files, processes, or anything below `sdk`  |
 | `adapters` | Describes how to start particular agents              | Any other AgentMesh package                |
 | `cli`      | The `agentmesh` command                               | Anything below `sdk` except `protocol`     |
-
-## Planned packages
-
-Created in the milestone that first needs it: `apps/server` (M8). It depends inward on `core` and `protocol`; `core` never depends on them.
+| `server`   | Shared tasks over HTTP, stored in PostgreSQL          | `storage`, `git`, `sdk` or any interface   |
 
 ## Main cycle risks
 
