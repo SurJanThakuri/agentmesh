@@ -53,26 +53,29 @@ export class ContainerSandbox implements CheckSandbox {
     });
 
     const name = `agentmesh-${randomUUID()}`;
-    const close = async () => {
-      await runDocker(["rm", "--force", "--volumes", name]).catch(() => undefined);
-    };
+    let removal: Promise<void> | undefined;
+    // Docker refuses to remove a container twice at once, so everyone waits for the same removal.
+    const close = () =>
+      (removal ??= runDocker(["rm", "--force", "--volumes", name]).then(
+        () => undefined,
+        () => undefined,
+      ));
     const memory = `${String(memoryMb)}m`;
     // Only the names are given here. Docker reads the values from its own environment.
     const secrets = allowedSecrets.filter((secret) => process.env[secret] !== undefined);
     try {
-      await runDocker(
-        [
-          ...["create", "--name", name, "--label", "agentmesh=check", "--rm", "--init"],
-          ...["--pull", "never", ...(network ? [] : ["--network", "none"])],
-          ...["--user", "0:0", "--cap-drop", "ALL", "--security-opt", "no-new-privileges"],
-          ...["--pids-limit", "4096", "--memory", memory, "--memory-swap", memory],
-          ...["--env", "CI=true", ...secrets.flatMap((secret) => ["--env", secret])],
-          ...["--workdir", DIRECTORY, "--entrypoint", "sh", image],
-          // It ends by itself if AgentMesh is stopped before it can remove it.
-          ...["-c", `exec sleep ${String(Math.ceil(lifetimeMs / 1_000))}`],
-        ],
-        { signal },
-      );
+      // Not stopped by the signal: Docker could still create the container after it was removed.
+      await runDocker([
+        ...["create", "--name", name, "--label", "agentmesh=check", "--rm", "--init"],
+        ...["--pull", "never", ...(network ? [] : ["--network", "none"])],
+        ...["--user", "0:0", "--cap-drop", "ALL", "--security-opt", "no-new-privileges"],
+        ...["--pids-limit", "4096", "--memory", memory, "--memory-swap", memory],
+        ...["--env", "CI=true", ...secrets.flatMap((secret) => ["--env", secret])],
+        ...["--workdir", DIRECTORY, "--entrypoint", "sh", image],
+        // It ends by itself if AgentMesh is stopped before it can remove it.
+        ...["-c", `exec sleep ${String(Math.ceil(lifetimeMs / 1_000))}`],
+      ]);
+      signal?.throwIfAborted();
       await copyCommit(options, name);
       await runDocker(["start", name], { signal });
     } catch (error) {

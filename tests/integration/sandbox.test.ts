@@ -155,6 +155,15 @@ describe.skipIf(!available)("checks in a container", () => {
     expect(containers()).toBe("");
   });
 
+  it("leave no container behind, whenever they are interrupted", async () => {
+    const { integrations, id } = await plan(["sleep 60"]);
+    for (const delay of [100, 300, 600, 1_000, 1_500]) {
+      const signal = AbortSignal.timeout(delay);
+      await expect(integrations.validate(id, { signal })).rejects.toThrow();
+      expect(containers()).toBe("");
+    }
+  });
+
   it("never run on this computer instead, if the image does not exist", async () => {
     const { root, integrations, id, validate } = await plan(["echo ran > ../../../ran.txt"], {
       image: "agentmesh.invalid/none:1",
