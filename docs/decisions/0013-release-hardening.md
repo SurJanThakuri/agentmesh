@@ -21,5 +21,5 @@
 
 - Checks still run without a sandbox. That needs a container or another user account, and should come before AgentMesh is recommended for untrusted agents.
 - There are no limits for each user of a server, and no command that revokes all tokens at once.
-- The release workflow has never run.
+- The release workflow has not uploaded a new version yet. Version 0.6.0 was uploaded by hand.
 - Nobody has used AgentMesh for a real project yet.
