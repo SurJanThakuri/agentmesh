@@ -5,6 +5,19 @@ __metadata:
   version: 10
   cacheKey: 10c0
 
+"@agentmesh/cli@workspace:packages/cli":
+  version: 0.0.0-use.local
+  resolution: "@agentmesh/cli@workspace:packages/cli"
+  dependencies:
+    "@agentmesh/mcp": "workspace:^"
+    "@agentmesh/protocol": "workspace:^"
+    "@agentmesh/sdk": "workspace:^"
+    commander: "npm:^15.1.0"
+  bin:
+    agentmesh: ./dist/bin.js
+  languageName: unknown
+  linkType: soft
+
 "@agentmesh/core@workspace:^, @agentmesh/core@workspace:packages/core":
   version: 0.0.0-use.local
   resolution: "@agentmesh/core@workspace:packages/core"
@@ -13,12 +26,23 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@agentmesh/git@workspace:packages/git":
+"@agentmesh/git@workspace:^, @agentmesh/git@workspace:packages/git":
   version: 0.0.0-use.local
   resolution: "@agentmesh/git@workspace:packages/git"
   dependencies:
     "@agentmesh/core": "workspace:^"
     "@agentmesh/protocol": "workspace:^"
+  languageName: unknown
+  linkType: soft
+
+"@agentmesh/mcp@workspace:^, @agentmesh/mcp@workspace:packages/mcp":
+  version: 0.0.0-use.local
+  resolution: "@agentmesh/mcp@workspace:packages/mcp"
+  dependencies:
+    "@agentmesh/protocol": "workspace:^"
+    "@agentmesh/sdk": "workspace:^"
+    "@modelcontextprotocol/server": "npm:^2.6.0"
+    zod: "npm:^4.6.7"
   languageName: unknown
   linkType: soft
 
@@ -30,7 +54,19 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@agentmesh/storage@workspace:packages/storage":
+"@agentmesh/sdk@workspace:^, @agentmesh/sdk@workspace:packages/sdk":
+  version: 0.0.0-use.local
+  resolution: "@agentmesh/sdk@workspace:packages/sdk"
+  dependencies:
+    "@agentmesh/core": "workspace:^"
+    "@agentmesh/git": "workspace:^"
+    "@agentmesh/protocol": "workspace:^"
+    "@agentmesh/storage": "workspace:^"
+    zod: "npm:^4.6.7"
+  languageName: unknown
+  linkType: soft
+
+"@agentmesh/storage@workspace:^, @agentmesh/storage@workspace:packages/storage":
   version: 0.0.0-use.local
   resolution: "@agentmesh/storage@workspace:packages/storage"
   dependencies:
@@ -787,6 +823,49 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@modelcontextprotocol/client@npm:^2.6.0":
+  version: 2.6.0
+  resolution: "@modelcontextprotocol/client@npm:2.6.0"
+  dependencies:
+    "@modelcontextprotocol/core": "npm:2.6.0"
+    "@opentelemetry/api": "npm:~1.9.0"
+    cross-spawn: "npm:^7.0.5"
+    eventsource: "npm:^3.0.2"
+    eventsource-parser: "npm:^3.0.8"
+    jose: "npm:^6.1.3"
+    pkce-challenge: "npm:^5.0.0"
+    zod: "npm:^4.2.0"
+  checksum: 10c0/662dd86be6b26d55772c8beae1f422d0231e88b8bcf6c2a0e08ba4518bf6ca2cf405ffa578dbde4d4280b7f5dd735c96164b19857e5247db5bfdec33e683075c
+  languageName: node
+  linkType: hard
+
+"@modelcontextprotocol/core@npm:2.6.0":
+  version: 2.6.0
+  resolution: "@modelcontextprotocol/core@npm:2.6.0"
+  dependencies:
+    zod: "npm:^4.2.0"
+  checksum: 10c0/30fc502d8d3b4a780298709d60093ec065de942e5a31c938e7d2c88ff97a69a21079cb315514e2414043d3fe380b11ffd94356cc4abe024385a2816e6a3054b8
+  languageName: node
+  linkType: hard
+
+"@modelcontextprotocol/server@npm:^2.6.0":
+  version: 2.6.0
+  resolution: "@modelcontextprotocol/server@npm:2.6.0"
+  dependencies:
+    "@modelcontextprotocol/core": "npm:2.6.0"
+    "@opentelemetry/api": "npm:~1.9.0"
+    zod: "npm:^4.2.0"
+  checksum: 10c0/c9607c8fd2d324d24eff7d02114f43305665b17a89dab8e67df44504d55f6fe118f5750ed55cfec72c5c59d367a5094dc95f7d90401900b91e772717a0805e36
+  languageName: node
+  linkType: hard
+
+"@opentelemetry/api@npm:~1.9.0":
+  version: 1.9.1
+  resolution: "@opentelemetry/api@npm:1.9.1"
+  checksum: 10c0/c608485fc8b5a91e1f7e05e843b45b509307456b31cd2ad365933d90813e40ebfedf179f1451c762037e82d7c76aa8500e95d2da3609f640a1206cde5322cd14
+  languageName: node
+  linkType: hard
+
 "@oxc-project/types@npm:0.164.0, @oxc-project/types@npm:=0.164.0":
   version: 0.164.0
   resolution: "@oxc-project/types@npm:0.164.0"
@@ -1354,6 +1433,7 @@ __metadata:
   resolution: "agentmesh@workspace:."
   dependencies:
     "@eslint/js": "npm:^10.0.1"
+    "@modelcontextprotocol/client": "npm:^2.6.0"
     "@types/node": "npm:^22.20.8"
     eslint: "npm:^10.17.0"
     eslint-config-prettier: "npm:^10.2.0"
@@ -1472,6 +1552,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"commander@npm:^15.1.0":
+  version: 15.1.0
+  resolution: "commander@npm:15.1.0"
+  checksum: 10c0/dd1013291d3e8779c726313616fa23174abc962182d0894ac73017c55d8b1ffe4a72401d91a1173974050536576896dc5279db07d37f929dbad469a16a12c54e
+  languageName: node
+  linkType: hard
+
 "commander@npm:^4.0.0":
   version: 4.1.1
   resolution: "commander@npm:4.1.1"
@@ -1493,7 +1580,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"cross-spawn@npm:^7.0.6":
+"cross-spawn@npm:^7.0.5, cross-spawn@npm:^7.0.6":
   version: 7.1.2
   resolution: "cross-spawn@npm:7.1.2"
   dependencies:
@@ -2041,6 +2128,22 @@ __metadata:
   languageName: node
   linkType: hard
 
+"eventsource-parser@npm:^3.0.1, eventsource-parser@npm:^3.0.8":
+  version: 3.1.2
+  resolution: "eventsource-parser@npm:3.1.2"
+  checksum: 10c0/eff7d55d4abde5e8b533ac1e9b069eefccd6893364a392a68e922d1844bbc3ee80408bdebe9856d65499ad92f09f03d5974381fc84afaffef400f21225198f46
+  languageName: node
+  linkType: hard
+
+"eventsource@npm:^3.0.2":
+  version: 3.0.7
+  resolution: "eventsource@npm:3.0.7"
+  dependencies:
+    eventsource-parser: "npm:^3.0.1"
+  checksum: 10c0/c48a73c38f300e33e9f11375d4ee969f25cbb0519608a12378a38068055ae8b55b6e0e8a49c3f91c784068434efe1d9f01eb49b6315b04b0da9157879ce2f67d
+  languageName: node
+  linkType: hard
+
 "expect-type@npm:^1.4.0":
   version: 1.4.0
   resolution: "expect-type@npm:1.4.0"
@@ -2260,6 +2363,13 @@ __metadata:
   version: 4.0.0
   resolution: "isexe@npm:4.0.0"
   checksum: 10c0/5884815115bceac452877659a9c7726382531592f43dc29e5d48b7c4100661aed54018cb90bd36cb2eaeba521092570769167acbb95c18d39afdccbcca06c5ce
+  languageName: node
+  linkType: hard
+
+"jose@npm:^6.1.3":
+  version: 6.3.1
+  resolution: "jose@npm:6.3.1"
+  checksum: 10c0/3d5389b9de826b1ec2a51677ba41b986f2c034ee5505c39290ba8d5f925c46cd23e563c1fee39891b129060aeea99102ffabb0ad37ab3510d48cdd28479c15df
   languageName: node
   linkType: hard
 
@@ -2659,6 +2769,13 @@ __metadata:
   version: 4.0.7
   resolution: "pirates@npm:4.0.7"
   checksum: 10c0/a51f108dd811beb779d58a76864bbd49e239fa40c7984cd11596c75a121a8cc789f1c8971d8bb15f0dbf9d48b76c05bb62fcbce840f89b688c0fa64b37e8478a
+  languageName: node
+  linkType: hard
+
+"pkce-challenge@npm:^5.0.0":
+  version: 5.0.2
+  resolution: "pkce-challenge@npm:5.0.2"
+  checksum: 10c0/d34c349220fa4205c256c0160d91a7983bbda6ff31a469f59fccfd759010955fc9f43a26736da84066ee705b7c8d9ba0e3616f1c3d5e2451b8aa03b849f9f86b
   languageName: node
   linkType: hard
 
@@ -3373,7 +3490,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"zod@npm:^4.6.7":
+"zod@npm:^4.2.0, zod@npm:^4.6.7":
   version: 4.6.7
   resolution: "zod@npm:4.6.7"
   checksum: 10c0/4ce2eb14034317b7254e347ca37b5ad591cf8333147030cf05b9b5d31692d45073f7f2747aa50cf8c6b29012194d2b22978cecc89969cf34a0d18e89d0ee7d7b

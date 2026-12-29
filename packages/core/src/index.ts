@@ -4,11 +4,13 @@ export type {
   ConflictReport,
   ConflictServiceDependencies,
 } from "./application/conflict-service.js";
+export { EventService } from "./application/event-service.js";
 export { IntegrationService } from "./application/integration-service.js";
 export type {
   AppliedIntegration,
   IntegrationServiceDependencies,
   IntegrationSettings,
+  ValidateOptions,
 } from "./application/integration-service.js";
 export { OwnershipService } from "./application/ownership-service.js";
 export { ProjectService } from "./application/project-service.js";

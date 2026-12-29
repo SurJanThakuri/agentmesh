@@ -5,6 +5,8 @@ export interface RunCheckOptions {
   timeoutMs: number;
   /** Names of secret-looking environment variables that the command may see. */
   allowedSecrets: readonly string[];
+  /** Stops the command. The returned promise is then rejected with the signal's reason. */
+  signal?: AbortSignal | undefined;
 }
 
 /** Runs one validation command. A failing command is a result, not an error. */

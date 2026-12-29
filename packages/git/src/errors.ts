@@ -2,6 +2,7 @@ import { AgentMeshError } from "@agentmesh/core";
 
 export type GitErrorCode =
   | "GIT_NOT_FOUND"
+  | "NOT_A_REPOSITORY"
   | "GIT_COMMAND_FAILED"
   | "GIT_TIMEOUT"
   | "GIT_OUTPUT_TOO_LARGE"

@@ -1,0 +1,182 @@
+import { lstat, mkdir, realpath, writeFile } from "node:fs/promises";
+import { basename, join, relative } from "node:path";
+import {
+  AgentService,
+  ConflictService,
+  DomainError,
+  EventService,
+  IntegrationService,
+  OwnershipService,
+  ProjectService,
+  randomIdGenerator,
+  systemClock,
+  TaskService,
+  TaskWorkflowService,
+  WorkspaceService,
+} from "@agentmesh/core";
+import { GitCli, ShellCheckRunner } from "@agentmesh/git";
+import type { Project } from "@agentmesh/protocol";
+import { openStorage } from "@agentmesh/storage";
+import { configSchema, createConfig, readConfig, type Config } from "./config.js";
+import { ClientError } from "./errors.js";
+
+const DIRECTORY = ".agentmesh";
+const CONFIG_FILE = "config.json";
+const DATABASE_FILE = "state.db";
+/** The configuration is shared through Git; everything else belongs to this machine. */
+const IGNORE_FILE = `*\n!.gitignore\n!${CONFIG_FILE}\n`;
+
+/** Everything AgentMesh can do in one project. Always close it when finished. */
+export interface AgentMeshClient {
+  /** Its name and default branch come from the configuration file. */
+  readonly project: Project;
+  readonly config: Config;
+  readonly configPath: string;
+  readonly tasks: TaskService;
+  /** Moves tasks through their lifecycle: ready, claim, start, submit, complete. */
+  readonly workflow: TaskWorkflowService;
+  readonly agents: AgentService;
+  readonly workspaces: WorkspaceService;
+  readonly ownership: OwnershipService;
+  readonly conflicts: ConflictService;
+  readonly integrations: IntegrationService;
+  readonly events: EventService;
+  /** Waits for database work already started, then closes the database. Safe to call twice. */
+  close(): Promise<void>;
+}
+
+export interface OpenProjectOptions {
+  /** Any directory in the repository, including in one of its worktrees. */
+  directory: string;
+}
+
+export interface InitProjectOptions extends OpenProjectOptions {
+  /** Defaults to the name of the repository's directory. */
+  name?: string;
+  /** Defaults to the branch checked out in the main working tree. */
+  defaultBranch?: string;
+}
+
+/** Creates the configuration and local database, and opens the project. */
+export async function initProject(options: InitProjectOptions): Promise<AgentMeshClient> {
+  const git = new GitCli();
+  const root = await git.findRepositoryRoot(options.directory);
+  const defaultBranch = options.defaultBranch ?? (await git.currentBranch(root));
+  if (defaultBranch === undefined) {
+    throw new DomainError("VALIDATION_FAILED", "No branch is checked out. Name the default branch");
+  }
+  if (!(await git.branchExists(root, defaultBranch))) {
+    throw new DomainError(
+      "NOT_FOUND",
+      `Branch ${defaultBranch} was not found. It needs at least one commit`,
+    );
+  }
+  const config = configSchema.safeParse({
+    version: 1,
+    project: { name: options.name ?? basename(root), defaultBranch },
+  });
+  if (!config.success) {
+    throw new DomainError("VALIDATION_FAILED", "The project name is not valid", {
+      cause: config.error,
+    });
+  }
+
+  const directory = join(root, DIRECTORY);
+  await mkdir(directory, { recursive: true });
+  await assertRealDirectory(directory);
+  await createConfig(join(directory, CONFIG_FILE), config.data);
+  await writeFile(join(directory, ".gitignore"), IGNORE_FILE, { flag: "wx" }).catch(
+    (error: unknown) => {
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+    },
+  );
+  return openProject({ directory: root });
+}
+
+/**
+ * Opens the project that contains a directory. The local database is created if this machine does
+ * not have one yet, for example after cloning a repository that already has a configuration.
+ */
+export async function openProject({ directory }: OpenProjectOptions): Promise<AgentMeshClient> {
+  const git = new GitCli();
+  const root = await git.findRepositoryRoot(directory);
+  const configPath = join(root, DIRECTORY, CONFIG_FILE);
+  const config = await readConfig(configPath);
+  await assertRealDirectory(join(root, DIRECTORY));
+
+  const storage = openStorage(join(root, DIRECTORY, DATABASE_FILE));
+  try {
+    const dependencies = {
+      unitOfWork: storage.unitOfWork,
+      clock: systemClock,
+      ids: randomIdGenerator,
+      git,
+    };
+    const { workspace, coordination, integration } = config;
+    return {
+      project: await syncProject(new ProjectService(dependencies), root, config),
+      config,
+      configPath,
+      tasks: new TaskService(dependencies),
+      workflow: new TaskWorkflowService({
+        ...dependencies,
+        leaseDurationMs: coordination.leaseMinutes * 60_000,
+      }),
+      agents: new AgentService(dependencies),
+      workspaces: new WorkspaceService({ ...dependencies, settings: workspace }),
+      ownership: new OwnershipService(dependencies),
+      conflicts: new ConflictService(dependencies),
+      integrations: new IntegrationService({
+        ...dependencies,
+        checkRunner: new ShellCheckRunner(),
+        settings: {
+          checks: integration.checks,
+          checkTimeoutMs: integration.checkTimeoutMinutes * 60_000,
+          allowedSecrets: integration.allowedSecrets,
+        },
+      }),
+      events: new EventService(dependencies),
+      close: () => storage.close(),
+    };
+  } catch (error) {
+    await storage.close();
+    throw error;
+  }
+}
+
+/** Creates the project's record if needed, and updates it from the configuration. */
+async function syncProject(
+  projects: ProjectService,
+  root: string,
+  { project: { name, defaultBranch } }: Config,
+): Promise<Project> {
+  let [project] = await projects.list();
+  if (!project) {
+    try {
+      return await projects.create({ name, defaultBranch, rootPath: root, repositoryRoot: root });
+    } catch (error) {
+      // Another process may have created it at the same moment.
+      [project] = await projects.list();
+      if (!project) throw error;
+    }
+  }
+  if (relative(project.repositoryRoot, root) !== "") {
+    throw new ClientError(
+      "PROJECT_MOVED",
+      `This project was set up in ${project.repositoryRoot}, and its workspaces belong to that ` +
+        "path. Move the repository back to use them",
+    );
+  }
+  if (project.name === name && project.defaultBranch === defaultBranch) return project;
+  return projects.update(project.id, { name, defaultBranch });
+}
+
+/** A repository could contain a link here that leads the database somewhere else. */
+async function assertRealDirectory(path: string): Promise<void> {
+  const entry = await lstat(path);
+  const database = await lstat(join(path, DATABASE_FILE)).catch(() => undefined);
+  const moved = relative(await realpath(path), path) !== "";
+  if (!entry.isDirectory() || moved || database?.isSymbolicLink()) {
+    throw new ClientError("UNSAFE_LOCATION", `${path} must be a real directory, not a link`);
+  }
+}

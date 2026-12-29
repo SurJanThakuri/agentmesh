@@ -143,6 +143,35 @@ export class TaskWorkflowService {
     );
   }
 
+  /**
+   * Records that an agent is alive, and extends all its claims except those in review, which
+   * cannot expire. Returns the extended claims.
+   */
+  heartbeatAgent(agentId: Uuid): Promise<Assignment[]> {
+    const { unitOfWork, clock } = this.#dependencies;
+    return unitOfWork.write(async (repositories) => {
+      const agent = found(await repositories.agents.get(agentId), "Agent", agentId);
+      const now = clock.now();
+      await repositories.agents.update(revise(agent, { lastSeenAt: now }, undefined));
+      const renewed: Assignment[] = [];
+      for (const assignment of await repositories.assignments.listActive(agent.projectId)) {
+        if (assignment.agentId !== agentId) continue;
+        const { task, project } = await loadTask(repositories, assignment.taskId);
+        if (task.status === "review") continue;
+        const operation = this.#operation(repositories, project, task, now, undefined);
+        renewed.push(await this.#renew(operation, assignment));
+      }
+      return renewed;
+    });
+  }
+
+  /** Claims that have not ended, including expired ones that nobody has recovered. */
+  listClaims(projectId: Uuid): Promise<Assignment[]> {
+    return this.#dependencies.unitOfWork.read(({ assignments }) =>
+      assignments.listActive(projectId),
+    );
+  }
+
   /** The claiming agent begins work. */
   start(taskId: Uuid, agentId: Uuid, context?: OperationContext): Promise<Task> {
     return this.#operate(taskId, context, async (operation) => {

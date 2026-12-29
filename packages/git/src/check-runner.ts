@@ -14,9 +14,10 @@ const OUTPUT_GRACE_MS = 1_000;
 export class ShellCheckRunner implements CheckRunner {
   run(
     command: string,
-    { directory, timeoutMs, allowedSecrets }: RunCheckOptions,
+    { directory, timeoutMs, allowedSecrets, signal }: RunCheckOptions,
   ): Promise<CheckResult> {
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
+      signal?.throwIfAborted();
       const started = Date.now();
       const environment = {
         // Many tools avoid prompts and watch modes when this is set.
@@ -49,9 +50,14 @@ export class ShellCheckRunner implements CheckRunner {
         if (finished) return;
         finished = true;
         clearTimeout(timer);
+        signal?.removeEventListener("abort", stop);
         if (process.platform !== "win32") terminate(child, { group: true });
         child.stdout.destroy();
         child.stderr.destroy();
+        if (signal?.aborted) {
+          reject(signal.reason as Error);
+          return;
+        }
         resolve({
           command,
           status,
@@ -64,10 +70,14 @@ export class ShellCheckRunner implements CheckRunner {
         if (timedOut) finish("timed_out", null);
         else finish(exitCode === 0 ? "passed" : "failed", exitCode);
       };
-      const timer = setTimeout(() => {
-        timedOut = true;
+      const stop = () => {
         terminate(child, { group: true });
         setTimeout(finishFor, 5_000, null).unref();
+      };
+      signal?.addEventListener("abort", stop, { once: true });
+      const timer = setTimeout(() => {
+        timedOut = true;
+        stop();
       }, timeoutMs);
 
       child.on("error", (error) => {

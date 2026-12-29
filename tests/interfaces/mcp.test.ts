@@ -1,0 +1,176 @@
+import { createAgentServer } from "@agentmesh/mcp";
+import type { AgentCapability } from "@agentmesh/protocol";
+import { initProject, openProject } from "@agentmesh/sdk";
+import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+import { describe, expect, it, onTestFinished } from "vitest";
+import { commitAll, createRepository, git, write } from "../support.js";
+import { CLI_PROCESS } from "./support.js";
+
+const ALL: AgentCapability[] = [
+  "task:read",
+  "task:update",
+  "task:claim",
+  "workspace:read",
+  "workspace:create",
+  "ownership:read",
+  "ownership:write",
+  "conflict:read",
+  "integration:plan",
+];
+
+/** Calls a tool and returns its parsed text. A refusal is returned as its error code. */
+function caller(client: Client) {
+  return async <T = { id: string }>(name: string, args: Record<string, unknown> = {}) => {
+    const { content, isError } = await client.callTool({ name, arguments: args });
+    const [part] = content;
+    const text = part?.type === "text" ? part.text : "";
+    if (!isError) return JSON.parse(text) as T;
+    let code = "INVALID_ARGUMENTS";
+    if (text.startsWith("{")) code = (JSON.parse(text) as { error: { code: string } }).error.code;
+    return code as T;
+  };
+}
+
+async function setup() {
+  const root = createRepository();
+  const project = await initProject({ directory: root });
+  onTestFinished(() => project.close());
+  const errors: Error[] = [];
+  const connect = async (name: string, capabilities = ALL) => {
+    const agent = await project.agents.register({
+      projectId: project.project.id,
+      name,
+      provider: "test",
+      capabilities,
+    });
+    const server = createAgentServer({
+      client: project,
+      agent,
+      onError: (error) => errors.push(error),
+    });
+    const [ours, theirs] = InMemoryTransport.createLinkedPair();
+    const client = new Client({ name: "test", version: "1.0.0" });
+    await server.connect(theirs);
+    await client.connect(ours);
+    onTestFinished(() => client.close());
+    return { agent, client, call: caller(client) };
+  };
+  return { root, project, connect, errors };
+}
+
+describe("the MCP server", () => {
+  it("lets an agent do its work, and leaves decisions to people", async () => {
+    const { root, project, connect } = await setup();
+    const { agent, client, call } = await connect("ada");
+    const main = git(root, "rev-parse", "main");
+    const { id: taskId } = await call("create_task", { title: "Add a file" });
+    await call("mark_task_ready", { taskId });
+    await call("claim_task", { taskId });
+    await call("register_ownership", { taskId, pathPattern: "new/**", ownershipType: "exclusive" });
+    const workspace = await call<{ id: string; path: string }>("create_workspace", {
+      name: "one",
+      taskId,
+    });
+    await call("start_task", { taskId });
+    write(workspace.path, "new/file.txt", "content");
+    commitAll(workspace.path, "Add a file");
+    expect(await call("detect_conflicts")).toMatchObject({ conflicts: [], skipped: [] });
+    expect(await call("submit_task", { taskId })).toMatchObject({ status: "review" });
+    expect(await call("plan_integration", { workspaceIds: [workspace.id] })).toMatchObject({
+      status: "planned",
+    });
+    expect(git(root, "rev-parse", "main")).toBe(main);
+
+    const events = await project.events.list(project.project.id);
+    expect(events.at(-1)?.event).toMatchObject({
+      type: "integration.planned",
+      actorId: agent.id,
+    });
+    const { tools } = await client.listTools();
+    expect(tools.map(({ name }) => name).join(" ")).not.toMatch(
+      /approve|apply|validate|rollback|delete|remove|complete|archive/,
+    );
+  });
+
+  it("offers only what the agent may do, and checks again on each call", async () => {
+    const { project, connect } = await setup();
+    const { agent, client, call } = await connect("reader", ["task:read"]);
+    const { tools } = await client.listTools();
+    expect(tools.map(({ name }) => name)).toEqual(["get_project", "list_tasks", "get_task"]);
+    expect(await call("list_tasks")).toEqual({ total: 0, tasks: [] });
+    await project.agents.update(agent.id, { capabilities: [] });
+    expect(await call("list_tasks")).toBe("CAPABILITY_MISSING");
+  });
+
+  it("protects tasks of other agents", async () => {
+    const { connect } = await setup();
+    const ada = await connect("ada");
+    const bob = await connect("bob");
+    const { id: taskId } = await ada.call("create_task", { title: "Mine" });
+    await ada.call("mark_task_ready", { taskId });
+    await ada.call("claim_task", { taskId });
+    expect(await bob.call("claim_task", { taskId })).toBe("ALREADY_CLAIMED");
+    expect(await bob.call("update_task", { taskId, title: "Changed" })).toBe("NOT_ASSIGNED");
+    expect(await bob.call("block_task", { taskId, reason: "no" })).toBe("CLAIM_NOT_HELD");
+    expect(await bob.call("submit_task", { taskId })).toBe("CLAIM_NOT_HELD");
+    expect(await bob.call("create_workspace", { name: "x", taskId })).toBe("NOT_ASSIGNED");
+    const ownership = { taskId, pathPattern: "a", ownershipType: "shared" };
+    expect(await bob.call("register_ownership", ownership)).toBe("NOT_ASSIGNED");
+  });
+
+  it("validates arguments, and hides unexpected errors", async () => {
+    const { project, connect, errors } = await setup();
+    const { call } = await connect("ada");
+    expect(await call("get_task", { taskId: "../secret" })).toBe("INVALID_ARGUMENTS");
+    expect(await call("create_workspace", { name: "../../outside" })).toBe("INVALID_ARGUMENTS");
+    expect(await call("create_task", { title: "x", unknown: 1 })).toBe("INVALID_ARGUMENTS");
+    const missing = "00000000-0000-4000-8000-000000000000";
+    expect(await call("get_task", { taskId: missing })).toBe("NOT_FOUND");
+    expect(await call("create_task", { title: "x", dependsOn: [missing] })).toBe("NOT_FOUND");
+    expect(await call("list_tasks")).toMatchObject({ total: 0 });
+    expect(errors).toEqual([]);
+    project.workflow.plan = () => Promise.reject(new Error("internal detail"));
+    expect(await call("list_tasks")).toBe("INTERNAL_ERROR");
+    expect(errors.map(({ message }) => message)).toEqual(["internal detail"]);
+  });
+
+  it("runs as a program, and stops when the client disconnects", async () => {
+    const root = createRepository();
+    const project = await initProject({ directory: root });
+    await project.agents.register({
+      projectId: project.project.id,
+      name: "ada",
+      provider: "test",
+      capabilities: ALL,
+    });
+    await project.close();
+
+    const transport = new StdioClientTransport({
+      command: process.execPath,
+      args: [...CLI_PROCESS, "mcp", "start", "--agent", "ada"],
+      cwd: root,
+    });
+    const client = new Client({ name: "test", version: "1.0.0" });
+    await client.connect(transport);
+    expect(await caller(client)("create_task", { title: "From MCP" })).toMatchObject({
+      title: "From MCP",
+    });
+    const { pid } = transport;
+    await client.close();
+    await expect.poll(() => isRunning(pid ?? 0), { timeout: 10_000 }).toBe(false);
+
+    const reopened = await openProject({ directory: root });
+    onTestFinished(() => reopened.close());
+    expect(await reopened.tasks.list(reopened.project.id)).toHaveLength(1);
+  });
+});
+
+function isRunning(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}

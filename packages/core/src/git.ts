@@ -111,6 +111,8 @@ export interface GitIntegration extends GitWorktrees {
     repositoryRoot: string,
     commit: { tree: string; parents: readonly [string, string]; message: string },
   ): Promise<string>;
+  /** What changed from one commit to another. */
+  listChangedFiles(repositoryRoot: string, from: string, to: string): Promise<ChangedFile[]>;
   /** Protects a commit from Git's cleanup, under a private name that is not a branch. */
   keepCommit(repositoryRoot: string, name: string, commit: string): Promise<void>;
   /** Checks out a commit without a branch. */

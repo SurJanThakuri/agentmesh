@@ -30,6 +30,38 @@ const INITIALIZING = "initializing";
 
 /** Implements worktree operations with the installed Git, version 2.38 or newer. */
 export class GitCli implements GitIntegration {
+  /** The main working tree of the repository that contains `directory`, even from a worktree. */
+  async findRepositoryRoot(directory: string): Promise<string> {
+    const { stdout } = await runGit(directory, ["worktree", "list", "--porcelain", "-z"]).catch(
+      (cause: unknown) => {
+        if (cause instanceof GitError && cause.code !== "GIT_COMMAND_FAILED") throw cause;
+        throw new GitError("NOT_A_REPOSITORY", `${directory} is not in a Git repository`, {
+          cause,
+        });
+      },
+    );
+    const [main] = parseWorktreeList(stdout);
+    if (!main || main.bare) {
+      throw new GitError("NOT_A_REPOSITORY", `${directory} belongs to a repository without files`);
+    }
+    return realPath(main.path);
+  }
+
+  /** The checked-out branch, or `undefined` if a commit is checked out directly. */
+  async currentBranch(directory: string): Promise<string | undefined> {
+    const { exitCode, stdout } = await runGit(
+      directory,
+      ["symbolic-ref", "--quiet", "--short", "HEAD"],
+      { expectedExitCodes: [0, 1] },
+    );
+    return exitCode === 0 ? stdout.trim() : undefined;
+  }
+
+  async version(): Promise<string> {
+    const { stdout } = await runGit(process.cwd(), ["--version"]);
+    return /\d+(?:\.\d+)+/.exec(stdout)?.[0] ?? stdout.trim();
+  }
+
   async resolveCommit(repositoryRoot: string, ref: string): Promise<string> {
     const { exitCode, stdout } = await runGit(
       repositoryRoot,
@@ -187,6 +219,11 @@ export class GitCli implements GitIntegration {
       ignored,
       headUnreachable: branch === undefined && !(await isReachable(path, head)),
     };
+  }
+
+  async listChangedFiles(repositoryRoot: string, from: string, to: string): Promise<ChangedFile[]> {
+    const { stdout } = await runGit(repositoryRoot, [...DIFF, from, to, "--"]);
+    return parseDiff(stdout);
   }
 
   async createMergeCommit(

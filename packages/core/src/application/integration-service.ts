@@ -16,7 +16,7 @@ import type { CheckRunner } from "../checks.js";
 import { assertIntegrationTransition } from "../domain/integration.js";
 import { planTasks } from "../domain/readiness.js";
 import { DomainError } from "../errors.js";
-import type { GitIntegration } from "../git.js";
+import type { ChangedFile, GitIntegration } from "../git.js";
 import type { Repositories } from "../repositories.js";
 import {
   found,
@@ -48,6 +48,11 @@ export interface IntegrationServiceDependencies extends ServiceDependencies {
   git: GitIntegration;
   checkRunner: CheckRunner;
   settings?: Partial<IntegrationSettings>;
+}
+
+export interface ValidateOptions extends OperationContext {
+  /** Stops the running check. The integration becomes `failed` and can be validated again. */
+  signal?: AbortSignal;
 }
 
 export interface AppliedIntegration {
@@ -184,12 +189,30 @@ export class IntegrationService {
     return this.#dependencies.unitOfWork.read(({ integrations }) => integrations.list(projectId));
   }
 
+  /** The files that applying this integration would change on the target branch. */
+  async listChanges(id: Uuid): Promise<ChangedFile[]> {
+    const { integration, project } = await this.#load(id);
+    if (integration.resultCommit === undefined) return [];
+    const { baseCommit, resultCommit } = integration;
+    return this.#dependencies.git.listChangedFiles(
+      project.repositoryRoot,
+      baseCommit,
+      resultCommit,
+    );
+  }
+
+  /** The commands that `validate` will run. */
+  get checks(): readonly string[] {
+    return this.#settings.checks;
+  }
+
   /**
    * Checks out the merged commit in a temporary worktree and runs the configured checks there,
    * stopping at the first that does not pass. These commands run code written by agents,
    * before anyone has approved it, and are not sandboxed.
    */
-  async validate(id: Uuid, context?: OperationContext): Promise<Integration> {
+  async validate(id: Uuid, { signal, ...context }: ValidateOptions = {}): Promise<Integration> {
+    signal?.throwIfAborted();
     const { git } = this.#dependencies;
     const { integration, project } = await this.#load(id);
     assertIntegrationTransition(integration, "validating");
@@ -213,7 +236,7 @@ export class IntegrationService {
       // Git would eventually delete a commit that nothing refers to.
       await git.keepCommit(root, id, commit);
       await git.addDetachedWorktree(root, { path, commit });
-      checks = await this.#runChecks(path);
+      checks = await this.#runChecks(path, signal);
     } catch (error) {
       const removed = await this.#removeWorktree(project, path);
       const message = error instanceof Error ? error.message : String(error);
@@ -491,7 +514,7 @@ export class IntegrationService {
     }
   }
 
-  async #runChecks(directory: string): Promise<CheckResult[]> {
+  async #runChecks(directory: string, signal?: AbortSignal): Promise<CheckResult[]> {
     const { checks, checkTimeoutMs: timeoutMs, allowedSecrets } = this.#settings;
     const results: CheckResult[] = [];
     for (const command of checks) {
@@ -502,6 +525,7 @@ export class IntegrationService {
               directory,
               timeoutMs,
               allowedSecrets,
+              signal,
             })
           : { command, status: "skipped", durationMs: 0, output: "" },
       );

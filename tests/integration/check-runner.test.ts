@@ -48,6 +48,16 @@ describe("ShellCheckRunner", () => {
     expect(existsSync(join(directory, "survived"))).toBe(false);
   });
 
+  it("stops a command when it is aborted", async () => {
+    const directory = temporaryDirectory();
+    writeFileSync(join(directory, "check.cjs"), "setInterval(() => {}, 1000)");
+    const options = { directory, timeoutMs: 30_000, allowedSecrets: [] };
+    const signal = AbortSignal.timeout(1_000);
+    await expect(
+      new ShellCheckRunner().run("node check.cjs", { ...options, signal }),
+    ).rejects.toThrow(expect.objectContaining({ name: "TimeoutError" }));
+  });
+
   it("does not wait for a background process that keeps the output open", async () => {
     const { result } = runScript(
       `require("child_process").spawn(process.execPath, ["-e", "setTimeout(() => {}, 8000)"],

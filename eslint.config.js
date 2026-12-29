@@ -66,5 +66,30 @@ export default defineConfig(
     ["@agentmesh/*", "!@agentmesh/core", "!@agentmesh/protocol"],
     "git may depend only on core and protocol.",
   ),
+  boundary(
+    "sdk",
+    ["@agentmesh/cli", "@agentmesh/mcp"],
+    "sdk is used by the other interfaces and must not depend on them.",
+  ),
+  boundary(
+    "mcp",
+    [
+      "@agentmesh/*",
+      "!@agentmesh/protocol",
+      "!@agentmesh/sdk",
+      "child_process",
+      "node:child_process",
+      "fs",
+      "fs/*",
+      "node:fs",
+      "node:fs/*",
+    ],
+    "mcp reaches the project only through sdk, never files or processes.",
+  ),
+  boundary(
+    "cli",
+    ["@agentmesh/*", "!@agentmesh/mcp", "!@agentmesh/protocol", "!@agentmesh/sdk"],
+    "cli may depend only on sdk, mcp and protocol.",
+  ),
   prettier,
 );

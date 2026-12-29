@@ -61,6 +61,23 @@ describe("validating an integration", () => {
     expect((await allowed.integrations.validate(allowed.plan.id)).status).toBe("ready");
   });
 
+  it("can be interrupted, and tried again", async () => {
+    const { integrations, plan, worktrees } = await planOne(
+      {},
+      { checks: [`node -e "setInterval(() => {}, 1000)"`] },
+    );
+    const before = worktrees();
+    const signal = AbortSignal.timeout(3_000);
+    await expect(integrations.validate(plan.id, { signal })).rejects.toThrow(
+      expect.objectContaining({ name: "TimeoutError" }),
+    );
+    expect(await integrations.get(plan.id)).toMatchObject({
+      status: "failed",
+      issues: [{ type: "interrupted" }],
+    });
+    expect(worktrees()).toBe(before);
+  });
+
   it("says when no checks are configured", async () => {
     const { integrations, plan } = await planOne();
     const ready = await integrations.validate(plan.id);
