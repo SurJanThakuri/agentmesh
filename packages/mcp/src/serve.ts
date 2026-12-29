@@ -1,5 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/server";
-import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { serveStdio, StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import { createAgentServer, type AgentServerOptions } from "./server.js";
 
 /**
@@ -11,14 +10,15 @@ export async function serveAgent(
 ): Promise<void> {
   const { signal, onError } = options;
   await new Promise<void>((resolve) => {
-    const create = (): McpServer => {
-      const server = createAgentServer(options);
-      server.server.onclose = resolve;
-      return server;
+    const transport = new StdioServerTransport();
+    const handle = serveStdio(() => createAgentServer(options), { transport, onerror: onError });
+    // Only the end of the connection counts. A server can close earlier: if the client falls back
+    // to an older protocol, `serveStdio` replaces its first server with another one.
+    const { onclose } = transport;
+    transport.onclose = () => {
+      onclose?.();
+      resolve();
     };
-    const handle = serveStdio(create, { onerror: onError });
-    // The server is created on the first message, so it cannot report an earlier disconnection.
-    process.stdin.once("end", resolve).once("close", resolve);
     signal?.addEventListener(
       "abort",
       () => {

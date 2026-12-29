@@ -229,6 +229,53 @@ describe("the MCP server", () => {
     onTestFinished(() => reopened.close());
     expect(await reopened.tasks.list(reopened.project.id)).toHaveLength(1);
   });
+
+  it("keeps working when a client tries the newest protocol, then an older one", async () => {
+    const root = createRepository();
+    const project = await initProject({ directory: root });
+    await project.agents.register({
+      projectId: project.project.id,
+      name: "ada",
+      provider: "test",
+      capabilities: ALL,
+    });
+    await project.close();
+
+    const transport = new StdioClientTransport({
+      command: process.execPath,
+      args: [...CLI_PROCESS, "mcp", "start", "--agent", "ada"],
+      cwd: root,
+    });
+    onTestFinished(() => transport.close());
+    const received: unknown[] = [];
+    transport.onmessage = (message) => received.push(message);
+    await transport.start();
+    // Claude Code does this if the first answer is late. The SDK then replaces its first server.
+    const clientInfo = { name: "test", version: "1.0.0" };
+    const _meta = {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientInfo": clientInfo,
+      "io.modelcontextprotocol/clientCapabilities": {},
+    };
+    await transport.send({ jsonrpc: "2.0", id: 1, method: "server/discover", params: { _meta } });
+    const params = { protocolVersion: "2025-11-25", capabilities: {}, clientInfo };
+    await transport.send({ jsonrpc: "2.0", id: 2, method: "initialize", params });
+    const answer = (id: number) =>
+      expect.poll(() => received.find((message) => (message as { id?: number }).id === id), {
+        timeout: 30_000,
+      });
+    await answer(2).toMatchObject({ result: { protocolVersion: "2025-11-25" } });
+    await transport.send({ jsonrpc: "2.0", method: "notifications/initialized" });
+    const call = { name: "get_project", arguments: {} };
+    await transport.send({ jsonrpc: "2.0", id: 3, method: "tools/call", params: call });
+    await answer(3).toBeDefined();
+    expect(received.at(-1)).toMatchObject({ id: 3, result: { content: [{ type: "text" }] } });
+    expect(received.at(-1)).not.toMatchObject({ result: { isError: true } });
+
+    const { pid } = transport;
+    await transport.close();
+    await expect.poll(() => isRunning(pid ?? 0), { timeout: 10_000 }).toBe(false);
+  });
 });
 
 function isRunning(pid: number): boolean {
