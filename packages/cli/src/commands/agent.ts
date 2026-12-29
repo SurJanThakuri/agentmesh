@@ -1,16 +1,20 @@
 import type { AgentCapability } from "@agentmesh/sdk";
 import { agentCapabilitySchema } from "@agentmesh/protocol";
+import { Option, type Command } from "commander";
 import { pickAgent, type App } from "../app.js";
 import { fields, list, short } from "../output.js";
+import { adapterIds } from "./prepare.js";
 
-export function addAgentCommands(app: App): void {
+export function addAgentCommands(app: App): Command {
   const agent = app.program.command("agent").description("manage the agents that do the work");
 
   agent
     .command("register <name>")
     .description("add an agent")
     .requiredOption("--provider <provider>", "what runs it, such as claude-code")
-    .option("--adapter <adapter>")
+    .addOption(
+      new Option("--adapter <adapter>", "how `agent prepare` starts it").choices(adapterIds),
+    )
     .option(
       "--capabilities <list>",
       `what it may do through MCP, separated by commas (default: ${agentCapabilitySchema.options.join(",")})`,
@@ -97,4 +101,6 @@ export function addAgentCommands(app: App): void {
         };
       }),
     );
+
+  return agent;
 }

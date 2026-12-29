@@ -105,14 +105,13 @@ export function addIntegrationCommands(app: App): void {
 
   integrate
     .command("approve <integration>")
-    .description("accept a validated result, so that it can be applied")
+    .description("accept a validated result, so that it can be applied. Always asks")
     .option("--by <name>", "who approves (default: your user name)")
-    .option("--yes", "do not ask")
     .action(
-      app.project(async (client, reference: string, { by, yes }: { by?: string; yes?: true }) => {
+      app.project(async (client, reference: string, { by }: { by?: string }) => {
         const integration = await pickIntegration(client, reference);
         app.notice(describeIntegration(integration));
-        await app.confirm(`Approve this for ${integration.targetBranch}?`, yes);
+        await app.confirmInPerson(`Approve this for ${integration.targetBranch}?`);
         return report(await client.integrations.approve(integration.id, by ?? userInfo().username));
       }),
     );

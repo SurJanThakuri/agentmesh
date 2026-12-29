@@ -9,7 +9,7 @@
 - **A workspace opens the project of its main repository**, so agents can run the command from their own directory. The configuration in the main working tree applies, not the one in an agent's branch. Changing it on an agent's branch has no effect until that branch is integrated. This does not stop an agent that writes outside its workspace.
 - **One MCP server serves one agent**, chosen when it starts. Tool arguments cannot name another agent.
 - **Decisions stay with people.** MCP has no tools to complete tasks, validate, approve, apply, roll back or delete.
-- **Running checks asks first**, after showing the changed files and commands. Without a terminal, `--yes` is needed.
+- **Running checks asks first**, after showing the changed files and commands. Without a terminal, `--yes` is needed. Approving has no `--yes`; see [0010](0010-agent-adapters.md).
 - **Text for people is stripped of control characters**, because agents write titles and file names. JSON output is unchanged.
 - **The MCP SDK is version 2** (`@modelcontextprotocol/server`), the current stable line, which has far fewer dependencies than version 1.
 

@@ -2,7 +2,7 @@
 
 Agent-agnostic coordination infrastructure for parallel AI-assisted software development. AgentMesh is designed to let several coding agents work on one repository through isolated Git worktrees, dependency-aware tasks, file ownership, conflict detection and safe integration.
 
-> **Status: pre-alpha, Milestone 6 (public interfaces).** The `agentmesh` command, a TypeScript SDK and an MCP server can coordinate tasks, manage isolated Git worktrees, detect conflicts, and combine finished work into a branch after validation and explicit approval. It works on one machine, must be built from source, and nothing is published.
+> **Status: pre-alpha, Milestone 7 (agent adapters).** The `agentmesh` command, a TypeScript SDK and an MCP server can coordinate tasks, manage isolated Git worktrees, detect conflicts, and combine finished work into a branch after validation and explicit approval. Claude Code, Codex and OpenCode can be connected to it. It works on one machine, must be built from source, and nothing is published.
 
 ## Packages
 
@@ -14,6 +14,7 @@ Agent-agnostic coordination infrastructure for parallel AI-assisted software dev
 | [`@agentmesh/git`](packages/git)           | Creates, inspects and safely removes Git worktrees; simulates merges                                 |
 | [`@agentmesh/sdk`](packages/sdk)           | Opens a project and gives access to everything above                                                 |
 | [`@agentmesh/mcp`](packages/mcp)           | MCP server for one agent                                                                             |
+| [`@agentmesh/adapters`](packages/adapters) | How to start Claude Code, Codex and OpenCode with AgentMesh                                          |
 | [`@agentmesh/cli`](packages/cli)           | The `agentmesh` command                                                                              |
 
 ## Getting started
@@ -31,6 +32,7 @@ yarn check
 ## Documentation
 
 - [Specification](docs/AGENTMESH_SPEC.md): product scope, architecture and milestones
+- [Agent guide](docs/guides/agents.md): connecting Claude Code, Codex, OpenCode and others
 - [Command guide](docs/guides/cli.md), [MCP guide](docs/guides/mcp.md) and [SDK reference](docs/api/sdk.md)
 - [Architecture overview](docs/architecture/overview.md): packages and dependency direction
 - [Milestone 1 plan](docs/architecture/milestone-1-plan.md): scope and what changed while building it

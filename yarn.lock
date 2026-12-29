@@ -5,10 +5,17 @@ __metadata:
   version: 10
   cacheKey: 10c0
 
+"@agentmesh/adapters@workspace:^, @agentmesh/adapters@workspace:packages/adapters":
+  version: 0.0.0-use.local
+  resolution: "@agentmesh/adapters@workspace:packages/adapters"
+  languageName: unknown
+  linkType: soft
+
 "@agentmesh/cli@workspace:packages/cli":
   version: 0.0.0-use.local
   resolution: "@agentmesh/cli@workspace:packages/cli"
   dependencies:
+    "@agentmesh/adapters": "workspace:^"
     "@agentmesh/mcp": "workspace:^"
     "@agentmesh/protocol": "workspace:^"
     "@agentmesh/sdk": "workspace:^"

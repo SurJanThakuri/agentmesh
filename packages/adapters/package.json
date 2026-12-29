@@ -1,0 +1,24 @@
+{
+  "name": "@agentmesh/adapters",
+  "version": "0.0.0",
+  "private": true,
+  "description": "How to start particular coding agents with AgentMesh",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "@agentmesh/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup"
+  }
+}

@@ -97,10 +97,33 @@ describe("the MCP server", () => {
     const { project, connect } = await setup();
     const { agent, client, call } = await connect("reader", ["task:read"]);
     const { tools } = await client.listTools();
-    expect(tools.map(({ name }) => name)).toEqual(["get_project", "list_tasks", "get_task"]);
+    expect(tools.map(({ name }) => name)).toEqual([
+      "get_project",
+      "list_tasks",
+      "get_task",
+      "get_brief",
+    ]);
     expect(await call("list_tasks")).toEqual({ total: 0, tasks: [] });
     await project.agents.update(agent.id, { capabilities: [] });
     expect(await call("list_tasks")).toBe("CAPABILITY_MISSING");
+  });
+
+  it("extends claims whenever the agent uses a tool", async () => {
+    const { project, connect } = await setup();
+    const { id: taskId } = await project.tasks.create({
+      projectId: project.project.id,
+      title: "Task",
+    });
+    await project.workflow.markReady(taskId);
+    const { agent, call } = await connect("ada");
+    const claim = await project.workflow.claim(taskId, agent.id);
+    expect(agent.lastSeenAt).toBeUndefined();
+    await call("get_project");
+    const [renewed] = await project.workflow.listClaims(project.project.id);
+    expect(renewed?.revision).toBe(claim.assignment.revision + 1);
+    expect((await project.agents.get(agent.id)).lastSeenAt).toBeDefined();
+    await call("get_project");
+    expect(await project.workflow.listClaims(project.project.id)).toEqual([renewed]);
   });
 
   it("protects tasks of other agents", async () => {
@@ -114,6 +137,7 @@ describe("the MCP server", () => {
     expect(await bob.call("update_task", { taskId, title: "Changed" })).toBe("NOT_ASSIGNED");
     expect(await bob.call("block_task", { taskId, reason: "no" })).toBe("CLAIM_NOT_HELD");
     expect(await bob.call("submit_task", { taskId })).toBe("CLAIM_NOT_HELD");
+    expect(await bob.call("get_brief", { taskId })).toBe("NOT_ASSIGNED");
     expect(await bob.call("create_workspace", { name: "x", taskId })).toBe("NOT_ASSIGNED");
     const ownership = { taskId, pathPattern: "a", ownershipType: "shared" };
     expect(await bob.call("register_ownership", ownership)).toBe("NOT_ASSIGNED");

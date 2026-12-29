@@ -4,7 +4,7 @@ import {
   type TaskStatus,
   type UpdateTaskInput,
 } from "@agentmesh/sdk";
-import { Option } from "commander";
+import { Option, type Command } from "commander";
 import { pickAgent, pickTask, type App } from "../app.js";
 import { fields, list, short, type Result } from "../output.js";
 import { agentOption, integer } from "./options.js";
@@ -20,7 +20,7 @@ const STATUSES = [
   "cancelled",
 ] satisfies TaskStatus[];
 
-export function addTaskCommands(app: App): void {
+export function addTaskCommands(app: App): Command {
   const task = app.program.command("task").description("plan and track tasks");
 
   task
@@ -270,6 +270,7 @@ export function addTaskCommands(app: App): void {
   act("release", "give up a claim before starting", ({ workflow }, id, agentId) =>
     workflow.release(id, agentId, { actorId: agentId }),
   );
+  return task;
 }
 
 function taskResult(task: Task, verb = "Task"): Result {

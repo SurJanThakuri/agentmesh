@@ -36,7 +36,13 @@ describe("the agentmesh command", () => {
     expect((await json<Integration>("integrate", "validate", id, "--yes")).status).toBe("ready");
     expect(await failure("integrate", "apply", id)).toEqual([4, "INVALID_TRANSITION"]);
     expect(await failure("integrate", "approve", id)).toEqual([4, "CONFIRMATION_REQUIRED"]);
-    await json("integrate", "approve", id, "--by", "Reviewer", "--yes");
+    expect(await failure("integrate", "approve", id, "--yes")).toEqual([2, "USAGE"]);
+    cli.answerWith(false);
+    expect((await text("integrate", "approve", id)).code).toBe(4);
+    expect(await failure("integrate", "apply", id)).toEqual([4, "INVALID_TRANSITION"]);
+    cli.answerWith(true);
+    expect((await text("integrate", "approve", id, "--by", "Reviewer")).code).toBe(0);
+    expect(cli.questions).toEqual(["Approve this for main?", "Approve this for main?"]);
     await json("integrate", "apply", id.slice(0, 8));
     expect(existsSync(join(root, "one.txt")) && existsSync(join(root, "two.txt"))).toBe(true);
     expect((await text("integrate", "show", id)).stdout).toContain("Approved by: Reviewer");

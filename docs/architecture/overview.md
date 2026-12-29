@@ -5,9 +5,9 @@ This page describes what is in the repository now. The [specification](../AGENTM
 ## Dependency graph
 
 ```text
-cli ──> mcp ──> sdk ──┬──> storage ──┐
-                      │              ├──> core ──> protocol ──> zod
-                      └──> git ──────┘
+adapters <── cli ──> mcp ──> sdk ──┬──> storage ──┐
+                                   │              ├──> core ──> protocol ──> zod
+                                   └──> git ──────┘
 ```
 
 An arrow means "imports". Any package may also import those further right that ESLint allows, such as `protocol`. `storage` uses `better-sqlite3` and `drizzle-orm`. `git` runs the installed Git program. `storage` and `git` do not know about each other: services in `core` combine them. The graph has no cycles, and ESLint rejects imports that would create one.
@@ -20,11 +20,12 @@ An arrow means "imports". Any package may also import those further right that E
 | `git`      | Worktree operations and validation commands           | `storage`, or interfaces                   |
 | `sdk`      | Reads the configuration and assembles a project       | `mcp`, `cli`                               |
 | `mcp`      | Tools for one agent, limited by its capabilities      | Files, processes, or anything below `sdk`  |
+| `adapters` | Describes how to start particular agents              | Any other AgentMesh package                |
 | `cli`      | The `agentmesh` command                               | Anything below `sdk` except `protocol`     |
 
 ## Planned packages
 
-Each is created in the milestone that first needs it: adapters (M7) and `apps/server` (M8). They depend inward on `core` and `protocol`; `core` never depends on them.
+Created in the milestone that first needs it: `apps/server` (M8). It depends inward on `core` and `protocol`; `core` never depends on them.
 
 ## Main cycle risks
 

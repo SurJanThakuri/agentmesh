@@ -6,5 +6,7 @@ export function integer(value: string): number {
 }
 
 /** Commands that act for an agent can take it from the environment that the agent runs in. */
-export const agentOption = () =>
-  new Option("--agent <agent>", "agent name or ID").env("AGENTMESH_AGENT").makeOptionMandatory();
+export const agentOption = (required = true) =>
+  new Option("--agent <agent>", "agent name or ID")
+    .env("AGENTMESH_AGENT")
+    .makeOptionMandatory(required);

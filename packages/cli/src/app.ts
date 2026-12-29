@@ -78,7 +78,22 @@ export class App {
     if (this.options.json || !this.#io.confirm) {
       throw new CliError("CONFIRMATION_REQUIRED", `${question} To agree, repeat this with --yes`);
     }
-    if (!(await this.#io.confirm(clean(question)))) {
+    await this.#ask(this.#io.confirm, question);
+  }
+
+  /** Continues only if someone agrees now, in a terminal. Nothing can agree beforehand. */
+  async confirmInPerson(question: string): Promise<void> {
+    if (this.options.json || !this.#io.confirm) {
+      throw new CliError(
+        "CONFIRMATION_REQUIRED",
+        "A person must do this in a terminal, without --json",
+      );
+    }
+    await this.#ask(this.#io.confirm, question);
+  }
+
+  async #ask(confirm: NonNullable<Io["confirm"]>, question: string): Promise<void> {
+    if (!(await confirm(clean(question)))) {
       throw new CliError("DECLINED", "Nothing was changed");
     }
   }

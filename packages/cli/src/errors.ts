@@ -6,7 +6,14 @@ import {
   type StorageErrorCode,
 } from "@agentmesh/sdk";
 
-export type CliErrorCode = "CONFIRMATION_REQUIRED" | "DECLINED" | "NOT_FOUND" | "AMBIGUOUS";
+export type CliErrorCode =
+  | "CONFIRMATION_REQUIRED"
+  | "DECLINED"
+  | "AMBIGUOUS"
+  | Extract<
+      DomainErrorCode,
+      "NOT_FOUND" | "VALIDATION_FAILED" | "INVALID_TRANSITION" | "ALREADY_EXISTS"
+    >;
 
 export class CliError extends AgentMeshError<CliErrorCode> {}
 

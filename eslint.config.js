@@ -72,6 +72,11 @@ export default defineConfig(
     "sdk is used by the other interfaces and must not depend on them.",
   ),
   boundary(
+    "adapters",
+    ["@agentmesh/*"],
+    "adapters only describe how to start agents, and must not depend on AgentMesh itself.",
+  ),
+  boundary(
     "mcp",
     [
       "@agentmesh/*",
@@ -88,8 +93,14 @@ export default defineConfig(
   ),
   boundary(
     "cli",
-    ["@agentmesh/*", "!@agentmesh/mcp", "!@agentmesh/protocol", "!@agentmesh/sdk"],
-    "cli may depend only on sdk, mcp and protocol.",
+    [
+      "@agentmesh/*",
+      "!@agentmesh/adapters",
+      "!@agentmesh/mcp",
+      "!@agentmesh/protocol",
+      "!@agentmesh/sdk",
+    ],
+    "cli may depend only on sdk, mcp, adapters and protocol.",
   ),
   prettier,
 );

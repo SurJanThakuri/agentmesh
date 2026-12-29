@@ -33,6 +33,8 @@ export type { GitErrorCode } from "@agentmesh/git";
 export type * from "@agentmesh/protocol";
 export { StorageError } from "@agentmesh/storage";
 export type { StorageErrorCode } from "@agentmesh/storage";
+export { createBrief } from "./brief.js";
+export type { BriefOptions } from "./brief.js";
 export { initProject, openProject } from "./client.js";
 export type { AgentMeshClient, InitProjectOptions, OpenProjectOptions } from "./client.js";
 export { configSchema } from "./config.js";

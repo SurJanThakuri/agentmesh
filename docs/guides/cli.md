@@ -26,7 +26,7 @@ agentmesh task submit 3f2a --agent ada
 agentmesh conflicts detect
 agentmesh integrate plan login               # changes no branch or file
 agentmesh integrate validate 91bc            # shows the changes, asks, then runs your checks
-agentmesh integrate approve 91bc
+agentmesh integrate approve 91bc             # always asks a person
 agentmesh integrate apply 91bc               # moves the default branch forward
 agentmesh task complete 3f2a
 ```
@@ -53,7 +53,7 @@ agentmesh task complete 3f2a
 ## Scripts
 
 - `--json` prints the result to standard output. Errors go to standard error as `{"error":{"code","message"}}`. Codes are stable; messages may change.
-- Nothing is asked when input is not a terminal, or with `--json`. Commands that need agreement then fail with `CONFIRMATION_REQUIRED` unless `--yes` is given.
+- Nothing is asked when input is not a terminal, or with `--json`. Commands that need agreement then fail with `CONFIRMATION_REQUIRED` unless `--yes` is given. `integrate approve` has no `--yes`: a person must answer it in a terminal.
 
 | Exit code | Meaning                                                                 |
 | --------- | ----------------------------------------------------------------------- |

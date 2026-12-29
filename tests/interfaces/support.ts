@@ -25,6 +25,7 @@ export async function setupCli({
 } = {}) {
   const root = createRepository();
   const questions: string[] = [];
+  let answering = answer;
   const execute = async (cwd: string, args: string[]) => {
     let stdout = "";
     let stderr = "";
@@ -33,11 +34,11 @@ export async function setupCli({
       stdout: (text) => (stdout += text),
       stderr: (text) => (stderr += text),
       confirm:
-        answer === undefined
+        answering === undefined
           ? undefined
           : (question) => {
               questions.push(question);
-              return Promise.resolve(answer);
+              return Promise.resolve(answering === true);
             },
     });
     return { code, stdout, stderr };
@@ -63,5 +64,8 @@ export async function setupCli({
     config.integration = { ...config.integration, checks };
     writeFileSync(configPath, JSON.stringify(config));
   }
-  return { root, configPath, questions, execute, text, json, failure };
+  const answerWith = (next: boolean) => {
+    answering = next;
+  };
+  return { root, configPath, questions, execute, text, json, failure, answerWith };
 }
