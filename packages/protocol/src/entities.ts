@@ -295,3 +295,80 @@ export const conflictSchema = z.strictObject({
   resolvedAt: utcTimestampSchema.optional(),
 });
 export type Conflict = z.infer<typeof conflictSchema>;
+
+export const integrationStatusSchema = z.enum([
+  "planned",
+  "validating",
+  "ready",
+  "conflicted",
+  "approved",
+  "completed",
+  "failed",
+  "rolled_back",
+]);
+export type IntegrationStatus = z.infer<typeof integrationStatusSchema>;
+
+export const integrationIssueSchema = z.strictObject({
+  type: z.enum([
+    "workspace_unavailable",
+    "uncommitted_changes",
+    "task_unfinished",
+    "prerequisite_missing",
+    "merge_conflict",
+    "nothing_to_integrate",
+    "interrupted",
+  ]),
+  workspaceId: uuidSchema.optional(),
+  message: z.string().min(1),
+  files: z.array(z.string()),
+});
+export type IntegrationIssue = z.infer<typeof integrationIssueSchema>;
+
+export const checkResultSchema = z.strictObject({
+  command: z.string().min(1),
+  /** `skipped` means that an earlier check did not pass. */
+  status: z.enum(["passed", "failed", "timed_out", "skipped"]),
+  exitCode: z.int().optional(),
+  durationMs: z.int().min(0),
+  /** The end of the combined output. */
+  output: z.string(),
+});
+export type CheckResult = z.infer<typeof checkResultSchema>;
+
+export const integrationSchema = z.strictObject({
+  id: uuidSchema,
+  projectId: uuidSchema,
+  targetBranch: z.string().min(1),
+  /** The target branch's commit when this was planned. */
+  baseCommit: commitSchema,
+  /** In merge order. Later commits in these workspaces are not included. */
+  sources: z.array(
+    z.strictObject({ workspaceId: uuidSchema, branchName: z.string(), commit: commitSchema }),
+  ),
+  status: integrationStatusSchema,
+  /** Reasons that this plan cannot be used. */
+  issues: z.array(integrationIssueSchema),
+  /** The merged commit. Missing when the plan has issues. */
+  resultCommit: commitSchema.optional(),
+  checks: z.array(checkResultSchema),
+  /** The validation worktree, while it exists. */
+  worktreePath: z.string().optional(),
+  approvedBy: z.string().optional(),
+  revision: revisionSchema,
+  createdAt: utcTimestampSchema,
+  updatedAt: utcTimestampSchema,
+});
+export type Integration = z.infer<typeof integrationSchema>;
+
+export const planIntegrationInputSchema = z.strictObject({
+  projectId: uuidSchema,
+  workspaceIds: z
+    .array(uuidSchema)
+    .min(1)
+    .refine((ids) => new Set(ids).size === ids.length, { error: "Workspaces must be unique" }),
+  /** Defaults to the project's default branch. */
+  targetBranch: nameSchema.optional(),
+});
+export type PlanIntegrationInput = z.infer<typeof planIntegrationInputSchema>;
+
+export const approverSchema = nameSchema;

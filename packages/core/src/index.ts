@@ -4,6 +4,12 @@ export type {
   ConflictReport,
   ConflictServiceDependencies,
 } from "./application/conflict-service.js";
+export { IntegrationService } from "./application/integration-service.js";
+export type {
+  AppliedIntegration,
+  IntegrationServiceDependencies,
+  IntegrationSettings,
+} from "./application/integration-service.js";
 export { OwnershipService } from "./application/ownership-service.js";
 export { ProjectService } from "./application/project-service.js";
 export type {
@@ -22,6 +28,8 @@ export type {
   WorkspaceServiceDependencies,
   WorkspaceSettings,
 } from "./application/workspace-service.js";
+export type * from "./checks.js";
+export { describeIntegration } from "./domain/integration.js";
 export { touchedPaths } from "./domain/conflicts.js";
 export type { WorkspaceEvidence } from "./domain/conflicts.js";
 export { findDependencyCycle } from "./domain/dependency-graph.js";

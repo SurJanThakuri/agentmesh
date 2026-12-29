@@ -61,6 +61,10 @@ export default defineConfig(
     ["@agentmesh/*", "!@agentmesh/core", "!@agentmesh/protocol"],
     "storage may depend only on core and protocol.",
   ),
-  boundary("git", ["@agentmesh/*", "!@agentmesh/core"], "git may depend only on core."),
+  boundary(
+    "git",
+    ["@agentmesh/*", "!@agentmesh/core", "!@agentmesh/protocol"],
+    "git may depend only on core and protocol.",
+  ),
   prettier,
 );

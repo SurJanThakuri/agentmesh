@@ -5,7 +5,7 @@ import { join, resolve } from "node:path";
 import {
   touchedPaths,
   type ChangedFile,
-  type GitWorktrees,
+  type GitIntegration,
   type SimulatedMerge,
   type TargetComparison,
   type Worktree,
@@ -19,13 +19,17 @@ import { runGit } from "./run-git.js";
 /** Checking out or deleting a large repository can be slow. */
 const WORKTREE_TIMEOUT_MS = 10 * 60_000;
 
+const PUBLIC_REFS = ["refs/heads", "refs/remotes", "refs/tags"];
 const DIFF = ["diff", "--raw", "--numstat", "-z", "-M", "--no-ext-diff"];
+
+/** Holds the commits of integrations. Not a branch, and not pushed by default. */
+const INTEGRATION_REFS = "refs/agentmesh/integrations";
 
 /** Git writes this lock while it creates a worktree and removes it when finished. */
 const INITIALIZING = "initializing";
 
 /** Implements worktree operations with the installed Git, version 2.38 or newer. */
-export class GitCli implements GitWorktrees {
+export class GitCli implements GitIntegration {
   async resolveCommit(repositoryRoot: string, ref: string): Promise<string> {
     const { exitCode, stdout } = await runGit(
       repositoryRoot,
@@ -185,6 +189,109 @@ export class GitCli implements GitWorktrees {
     };
   }
 
+  async createMergeCommit(
+    repositoryRoot: string,
+    { tree, parents, message }: { tree: string; parents: readonly string[]; message: string },
+  ): Promise<string> {
+    const { stdout } = await runGit(repositoryRoot, [
+      "commit-tree",
+      ...parents.flatMap((parent) => ["-p", parent]),
+      "-m",
+      message,
+      tree,
+    ]);
+    return stdout.trim();
+  }
+
+  async keepCommit(repositoryRoot: string, name: string, commit: string): Promise<void> {
+    await runGit(repositoryRoot, ["update-ref", `${INTEGRATION_REFS}/${name}`, commit]);
+  }
+
+  async addDetachedWorktree(
+    repositoryRoot: string,
+    { path, commit }: { path: string; commit: string },
+  ): Promise<void> {
+    await runGit(repositoryRoot, ["worktree", "add", "--quiet", "--detach", "--", path, commit], {
+      timeoutMs: WORKTREE_TIMEOUT_MS,
+    });
+  }
+
+  async listRefsContaining(repositoryRoot: string, commit: string): Promise<string[]> {
+    const { stdout } = await runGit(repositoryRoot, [
+      "for-each-ref",
+      "--format=%(refname)",
+      "--contains",
+      commit,
+      ...PUBLIC_REFS,
+    ]);
+    return stdout.split("\n").filter((ref) => ref !== "");
+  }
+
+  async fastForwardBranch(
+    repositoryRoot: string,
+    branch: string,
+    { from, to }: { from: string; to: string },
+  ): Promise<void> {
+    await this.#moveBranch(repositoryRoot, branch, { from, to }, (checkedOutAt) =>
+      checkedOutAt === undefined
+        ? // Unlike `update-ref`, this also refuses a branch that is being rebased somewhere.
+          runGit(repositoryRoot, [
+            "fetch",
+            "--quiet",
+            "--no-write-fetch-head",
+            "--no-prune",
+            "--no-tags",
+            "--no-recurse-submodules",
+            ".",
+            `${to}:refs/heads/${branch}`,
+          ])
+        : runGit(checkedOutAt, ["merge", "--quiet", "--ff-only", "--no-autostash", to], {
+            timeoutMs: WORKTREE_TIMEOUT_MS,
+          }),
+    );
+  }
+
+  async moveBranchBack(
+    repositoryRoot: string,
+    branch: string,
+    { from, to }: { from: string; to: string },
+  ): Promise<void> {
+    await this.#moveBranch(repositoryRoot, branch, { from, to }, (checkedOutAt) =>
+      checkedOutAt === undefined
+        ? runGit(repositoryRoot, ["update-ref", `refs/heads/${branch}`, to, from])
+        : // `--keep` stops if a file with uncommitted changes would have to change.
+          runGit(checkedOutAt, ["reset", "--quiet", "--keep", to], {
+            timeoutMs: WORKTREE_TIMEOUT_MS,
+          }),
+    );
+  }
+
+  /** @param move receives the worktree that has the branch checked out, if there is one */
+  async #moveBranch(
+    repositoryRoot: string,
+    branch: string,
+    { from, to }: { from: string; to: string },
+    move: (checkedOutAt: string | undefined) => Promise<unknown>,
+  ): Promise<void> {
+    const ref = `refs/heads/${branch}`;
+    const { stdout } = await runGit(repositoryRoot, ["worktree", "list", "--porcelain", "-z"]);
+    const checkedOutAt = parseWorktreeList(stdout).find((entry) => entry.branch === ref)?.path;
+    if ((await this.resolveCommit(repositoryRoot, ref)) !== from) {
+      throw new GitError("BRANCH_MOVED", `Branch ${branch} is no longer at ${from}`);
+    }
+    try {
+      await move(checkedOutAt);
+    } catch (cause) {
+      const details = cause instanceof Error ? cause.message : String(cause);
+      throw new GitError("BRANCH_UPDATE_REFUSED", `Git did not move ${branch}. ${details}`, {
+        cause,
+      });
+    }
+    if ((await this.resolveCommit(repositoryRoot, ref)) !== to) {
+      throw new GitError("BRANCH_MOVED", `Branch ${branch} was changed by something else`);
+    }
+  }
+
   /**
    * Git for Windows follows directory junctions when it removes a worktree, and so deletes files
    * outside it. Package managers create such links, so this deletes the directory without Git.
@@ -262,13 +369,12 @@ async function assertBranchName(repositoryRoot: string, branch: string): Promise
 }
 
 async function isReachable(path: string, commit: string): Promise<boolean> {
-  const refs = ["refs/heads", "refs/remotes", "refs/tags"];
   const { stdout } = await runGit(path, [
     "for-each-ref",
     "--count=1",
     "--contains",
     commit,
-    ...refs,
+    ...PUBLIC_REFS,
   ]);
   return stdout !== "";
 }

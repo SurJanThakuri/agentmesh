@@ -4,6 +4,7 @@ import {
   assignmentSchema,
   conflictSchema,
   fileOwnershipSchema,
+  integrationSchema,
   projectModeSchema,
   reasonSchema,
   taskDependencySchema,
@@ -95,5 +96,33 @@ export const agentMeshEventSchema = z.discriminatedUnion("type", [
   event("conflict.detected", z.strictObject({ conflict: conflictSchema })),
   event("conflict.resolved", z.strictObject({ conflictId: uuidSchema, revision })),
   event("conflict.ignored", z.strictObject({ conflictId: uuidSchema, revision })),
+  event(
+    "integration.planned",
+    z.strictObject({
+      integrationId: uuidSchema,
+      ...integrationSchema.pick({
+        targetBranch: true,
+        baseCommit: true,
+        sources: true,
+        status: true,
+      }).shape,
+    }),
+  ),
+  event("integration.validation_started", z.strictObject({ integrationId: uuidSchema, revision })),
+  // Check output stays local, because it can contain anything.
+  event(
+    "integration.validated",
+    z.strictObject({ integrationId: uuidSchema, revision, passed: z.boolean() }),
+  ),
+  event(
+    "integration.approved",
+    z.strictObject({ integrationId: uuidSchema, revision, approvedBy: z.string() }),
+  ),
+  event(
+    "integration.completed",
+    z.strictObject({ integrationId: uuidSchema, revision, resultCommit: z.string() }),
+  ),
+  event("integration.rolled_back", z.strictObject({ integrationId: uuidSchema, revision })),
+  event("integration.cleaned_up", z.strictObject({ integrationId: uuidSchema, revision })),
 ]);
 export type AgentMeshEvent = z.infer<typeof agentMeshEventSchema>;

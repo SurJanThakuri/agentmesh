@@ -5,6 +5,7 @@ import type {
   Conflict,
   ConflictStatus,
   FileOwnership,
+  Integration,
   Project,
   Task,
   TaskDependency,
@@ -63,6 +64,12 @@ export interface ConflictReader {
   listUnresolved(projectId: Uuid): Promise<Conflict[]>;
 }
 
+export interface IntegrationReader {
+  get(id: Uuid): Promise<Integration | undefined>;
+  /** Newest first. */
+  list(projectId: Uuid): Promise<Integration[]>;
+}
+
 /** Inserting a duplicate fails with `ALREADY_EXISTS`. */
 interface Inserter<T> {
   insert(entity: T): Promise<void>;
@@ -98,6 +105,9 @@ export interface OwnershipRepository extends OwnershipReader, Inserter<FileOwner
   delete(id: Uuid): Promise<void>;
 }
 export interface ConflictRepository extends ConflictReader, Inserter<Conflict>, Updater<Conflict> {}
+
+export interface IntegrationRepository
+  extends IntegrationReader, Inserter<Integration>, Updater<Integration> {}
 
 export interface RecordedEvent {
   /** Position in the local log. This, not a timestamp, defines the order of events. */
@@ -139,6 +149,7 @@ export interface ReadRepositories {
   workspaces: WorkspaceReader;
   ownerships: OwnershipReader;
   conflicts: ConflictReader;
+  integrations: IntegrationReader;
   events: EventReader;
   outbox: OutboxReader;
 }
@@ -152,6 +163,7 @@ export interface Repositories extends ReadRepositories {
   workspaces: WorkspaceRepository;
   ownerships: OwnershipRepository;
   conflicts: ConflictRepository;
+  integrations: IntegrationRepository;
   events: EventLog;
   outbox: Outbox;
 }

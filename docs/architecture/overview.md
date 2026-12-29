@@ -10,7 +10,7 @@ storage ──┐
 git ──────┘
 ```
 
-An arrow means "imports". `storage` may also import `protocol` directly, and uses `better-sqlite3` and `drizzle-orm`. `git` runs the installed Git program. `storage` and `git` do not know about each other: services in `core` combine them. The graph has no cycles, and ESLint rejects imports that would create one.
+An arrow means "imports". `storage` and `git` may also import `protocol` directly, and uses `better-sqlite3` and `drizzle-orm`. `git` runs the installed Git program. `storage` and `git` do not know about each other: services in `core` combine them. The graph has no cycles, and ESLint rejects imports that would create one.
 
 | Package    | Responsibility                                        | Must not import                            |
 | ---------- | ----------------------------------------------------- | ------------------------------------------ |

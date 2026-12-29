@@ -103,3 +103,38 @@ export interface GitWorktrees {
     options: { discardChanges: boolean },
   ): Promise<void>;
 }
+
+/** Git operations that combine workspaces. Only the last two change a branch. */
+export interface GitIntegration extends GitWorktrees {
+  /** Stores a merge commit that no branch refers to. */
+  createMergeCommit(
+    repositoryRoot: string,
+    commit: { tree: string; parents: readonly [string, string]; message: string },
+  ): Promise<string>;
+  /** Protects a commit from Git's cleanup, under a private name that is not a branch. */
+  keepCommit(repositoryRoot: string, name: string, commit: string): Promise<void>;
+  /** Checks out a commit without a branch. */
+  addDetachedWorktree(
+    repositoryRoot: string,
+    worktree: { path: string; commit: string },
+  ): Promise<void>;
+  /** Branches, remote branches and tags that contain a commit. */
+  listRefsContaining(repositoryRoot: string, commit: string): Promise<string[]>;
+
+  /**
+   * Moves a branch from one commit to a later one, and updates the files wherever it is checked
+   * out. Fails without changing anything if the branch is no longer at `from`, or if uncommitted
+   * or untracked files would be overwritten.
+   */
+  fastForwardBranch(
+    repositoryRoot: string,
+    branch: string,
+    move: { from: string; to: string },
+  ): Promise<void>;
+  /** Moves a branch from one commit to an earlier one, with the same protection. */
+  moveBranchBack(
+    repositoryRoot: string,
+    branch: string,
+    move: { from: string; to: string },
+  ): Promise<void>;
+}

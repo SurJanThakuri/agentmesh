@@ -3,9 +3,13 @@ import type {
   AgentMeshEvent,
   AgentStatus,
   AssignmentStatus,
+  CheckResult,
   ConflictSeverity,
   ConflictStatus,
   ConflictType,
+  Integration,
+  IntegrationIssue,
+  IntegrationStatus,
   OwnershipType,
   ProjectMode,
   TaskStatus,
@@ -288,6 +292,49 @@ export const conflicts = sqliteTable(
     check(
       "conflicts_resolved_at_matches_status",
       sql`(${table.status} = 'resolved') = (${table.resolvedAt} IS NOT NULL)`,
+    ),
+  ],
+);
+
+export const integrations = sqliteTable(
+  "integrations",
+  {
+    id: text().primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id),
+    targetBranch: text("target_branch").notNull(),
+    baseCommit: text("base_commit").notNull(),
+    // History outlives workspaces, so their IDs in here are not foreign keys.
+    sources: text({ mode: "json" }).$type<Integration["sources"]>().notNull(),
+    status: text().$type<IntegrationStatus>().notNull(),
+    issues: text({ mode: "json" }).$type<IntegrationIssue[]>().notNull(),
+    resultCommit: text("result_commit"),
+    checks: text({ mode: "json" }).$type<CheckResult[]>().notNull(),
+    worktreePath: text("worktree_path"),
+    approvedBy: text("approved_by"),
+    revision: integer().notNull(),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    index("integrations_project").on(table.projectId, table.createdAt),
+    check(
+      "integrations_status_valid",
+      oneOf(table.status, [
+        "planned",
+        "validating",
+        "ready",
+        "conflicted",
+        "approved",
+        "completed",
+        "failed",
+        "rolled_back",
+      ] satisfies IntegrationStatus[]),
+    ),
+    check(
+      "integrations_approval_recorded",
+      sql`${table.status} NOT IN ('approved', 'completed', 'rolled_back') OR (${table.approvedBy} IS NOT NULL AND ${table.resultCommit} IS NOT NULL)`,
     ),
   ],
 );

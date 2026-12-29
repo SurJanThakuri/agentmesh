@@ -2,6 +2,7 @@ import { join } from "node:path";
 import {
   AgentService,
   ConflictService,
+  IntegrationService,
   OwnershipService,
   TaskWorkflowService,
   ProjectService,
@@ -9,15 +10,20 @@ import {
   systemClock,
   TaskService,
   WorkspaceService,
-  type GitWorktrees,
+  type GitIntegration,
+  type IntegrationSettings,
 } from "@agentmesh/core";
 import type { ConflictReport } from "@agentmesh/core";
+import { ShellCheckRunner } from "@agentmesh/git";
 import { openStorage } from "@agentmesh/storage";
 import { onTestFinished } from "vitest";
 import { cli, commitAll, createRepository, temporaryDirectory, write } from "./support.js";
 
 /** Real storage, Git and services for one project. Overrides replace single Git operations. */
-export async function setup(gitOverrides: Partial<GitWorktrees> = {}) {
+export async function setup(
+  gitOverrides: Partial<GitIntegration> = {},
+  settings: Partial<IntegrationSettings> = {},
+) {
   const root = createRepository();
   const storage = openStorage(join(temporaryDirectory(), "state.db"));
   onTestFinished(() => storage.close());
@@ -27,8 +33,8 @@ export async function setup(gitOverrides: Partial<GitWorktrees> = {}) {
     unitOfWork: storage.unitOfWork,
     ids: randomIdGenerator,
     clock: { now: () => new Date(Date.parse(systemClock.now()) + offsetMs).toISOString() },
-    git: new Proxy<GitWorktrees>(cli, {
-      get: (target, name: keyof GitWorktrees) =>
+    git: new Proxy<GitIntegration>(cli, {
+      get: (target, name: keyof GitIntegration) =>
         gitOverrides[name] ?? (target[name] as () => unknown).bind(target),
     }),
   };
@@ -50,6 +56,11 @@ export async function setup(gitOverrides: Partial<GitWorktrees> = {}) {
     workflow: new TaskWorkflowService(dependencies),
     ownership: new OwnershipService(dependencies),
     conflicts: new ConflictService(dependencies),
+    integrations: new IntegrationService({
+      ...dependencies,
+      checkRunner: new ShellCheckRunner(),
+      settings,
+    }),
     advanceClock: (ms: number) => {
       offsetMs += ms;
     },
@@ -70,8 +81,8 @@ export const summary = ({ conflicts }: ConflictReport) =>
 export const readme = (first: string, last: string) => `${first}\ntwo\nthree\nfour\n${last}\n`;
 
 /** Two workspaces, and shortcuts to change them and detect conflicts. */
-export async function setupPair() {
-  const context = await setup();
+export async function setupPair(...options: Parameters<typeof setup>) {
+  const context = await setup(...options);
   const { projectId, workspaces } = context;
   const one = await workspaces.create({ projectId, name: "one" });
   const two = await workspaces.create({ projectId, name: "two" });

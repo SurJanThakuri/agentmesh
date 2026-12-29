@@ -1,28 +1,8 @@
-import { spawn, type ChildProcess } from "node:child_process";
+import { spawn } from "node:child_process";
 import { statSync } from "node:fs";
 import { delimiter, isAbsolute, join } from "node:path";
 import { GitError } from "./errors.js";
-
-/** Variables that point Git at a particular repository, for example when run from a Git hook. */
-const REPOSITORY_VARIABLES = [
-  "GIT_ALTERNATE_OBJECT_DIRECTORIES",
-  "GIT_COMMON_DIR",
-  "GIT_CONFIG",
-  "GIT_CONFIG_COUNT",
-  "GIT_CONFIG_PARAMETERS",
-  "GIT_DIR",
-  "GIT_GRAFT_FILE",
-  "GIT_IMPLICIT_WORK_TREE",
-  "GIT_INDEX_FILE",
-  "GIT_INTERNAL_SUPER_PREFIX",
-  "GIT_NAMESPACE",
-  "GIT_NO_REPLACE_OBJECTS",
-  "GIT_OBJECT_DIRECTORY",
-  "GIT_PREFIX",
-  "GIT_REPLACE_REF_BASE",
-  "GIT_SHALLOW_FILE",
-  "GIT_WORK_TREE",
-];
+import { cleanEnvironment, terminate } from "./process.js";
 
 const DEFAULT_TIMEOUT_MS = 60_000;
 const DEFAULT_MAX_OUTPUT_BYTES = 64 * 1024 * 1024;
@@ -117,26 +97,11 @@ function findGit(): string {
 }
 
 function gitEnvironment(): NodeJS.ProcessEnv {
-  const environment = { ...process.env };
-  for (const name of REPOSITORY_VARIABLES) Reflect.deleteProperty(environment, name);
   return {
-    ...environment,
+    ...cleanEnvironment(),
     GIT_TERMINAL_PROMPT: "0",
     // Do not take locks that could make an agent's own Git commands fail.
     GIT_OPTIONAL_LOCKS: "0",
     LC_ALL: "C",
   };
-}
-
-function terminate(child: ChildProcess): void {
-  if (process.platform === "win32" && child.pid !== undefined) {
-    // `git.exe` is often a launcher, so the real Git process must be stopped with it.
-    const taskkill = join(process.env["SystemRoot"] ?? "C:\\Windows", "System32", "taskkill.exe");
-    spawn(taskkill, ["/pid", String(child.pid), "/t", "/f"], {
-      stdio: "ignore",
-      windowsHide: true,
-    }).on("error", () => child.kill());
-  } else {
-    child.kill();
-  }
 }

@@ -18,6 +18,7 @@ __metadata:
   resolution: "@agentmesh/git@workspace:packages/git"
   dependencies:
     "@agentmesh/core": "workspace:^"
+    "@agentmesh/protocol": "workspace:^"
   languageName: unknown
   linkType: soft
 

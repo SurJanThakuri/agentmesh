@@ -22,6 +22,7 @@
     "build": "tsup"
   },
   "dependencies": {
-    "@agentmesh/core": "workspace:^"
+    "@agentmesh/core": "workspace:^",
+    "@agentmesh/protocol": "workspace:^"
   }
 }

@@ -2,7 +2,7 @@
 
 Agent-agnostic coordination infrastructure for parallel AI-assisted software development. AgentMesh is designed to let several coding agents work on one repository through isolated Git worktrees, dependency-aware tasks, file ownership, conflict detection and safe integration.
 
-> **Status: pre-alpha, Milestone 4 (ownership and conflicts).** Internal TypeScript services can coordinate tasks, manage isolated Git worktrees, record who expects to change which files, and detect conflicts between parallel work. There is no CLI, SDK or MCP server yet, and nothing is published.
+> **Status: pre-alpha, Milestone 5 (integration engine).** Internal TypeScript services can coordinate tasks, manage isolated Git worktrees, detect conflicts between parallel work, and combine finished work into a branch after validation and explicit approval. There is no CLI, SDK or MCP server yet, and nothing is published.
 
 ## Packages
 

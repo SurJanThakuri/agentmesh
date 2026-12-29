@@ -27,6 +27,8 @@ export type DomainErrorCode =
   | "CLAIM_NOT_HELD"
   | "SERVER_REQUIRED"
   | "IN_USE"
+  | "PLAN_OUTDATED"
+  | "ROLLBACK_UNSAFE"
   | "UNSAVED_CHANGES"
   | "UNMERGED_BRANCH";
 

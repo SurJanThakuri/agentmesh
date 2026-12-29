@@ -27,6 +27,7 @@ describe("openStorage", () => {
       "conflicts",
       "events",
       "file_ownerships",
+      "integrations",
       "outbox",
       "projects",
       "task_dependencies",

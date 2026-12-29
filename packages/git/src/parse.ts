@@ -9,6 +9,8 @@ function splitNul(output: string): string[] {
 
 export interface WorktreeEntry {
   path: string;
+  /** The checked-out branch as a full ref name. */
+  branch: string | undefined;
   bare: boolean;
   prunable: boolean;
   lockReason: string | undefined;
@@ -28,6 +30,7 @@ export function parseWorktreeList(output: string): WorktreeEntry[] {
       );
       return {
         path: attributes.get("worktree") ?? "",
+        branch: attributes.get("branch"),
         bare: attributes.has("bare"),
         prunable: attributes.has("prunable"),
         lockReason: attributes.get("locked"),

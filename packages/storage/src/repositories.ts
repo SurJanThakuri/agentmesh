@@ -14,6 +14,7 @@ import {
   workspaces,
   conflicts,
   fileOwnerships,
+  integrations,
 } from "./schema.js";
 
 export type Connection = BetterSQLite3Database;
@@ -57,7 +58,8 @@ export function createRepositories(connect: () => Connection): Repositories {
       | typeof tasks
       | typeof workspaces
       | typeof assignments
-      | typeof conflicts,
+      | typeof conflicts
+      | typeof integrations,
     entity: { id: string; revision: number },
   ) =>
     query((db) => {
@@ -272,6 +274,27 @@ export function createRepositories(connect: () => Connection): Repositories {
         ),
       insert: (conflict) => query((db) => void db.insert(conflicts).values(conflict).run()),
       update: (conflict) => save(conflicts, conflict),
+    },
+
+    integrations: {
+      get: (id) =>
+        query((db) => {
+          const row = db.select().from(integrations).where(eq(integrations.id, id)).get();
+          return row && fromRow(row);
+        }),
+      list: (projectId) =>
+        query((db) =>
+          db
+            .select()
+            .from(integrations)
+            .where(eq(integrations.projectId, projectId))
+            .orderBy(desc(integrations.createdAt), asc(integrations.id))
+            .all()
+            .map(fromRow),
+        ),
+      insert: (integration) =>
+        query((db) => void db.insert(integrations).values(integration).run()),
+      update: (integration) => save(integrations, integration),
     },
 
     events: {
