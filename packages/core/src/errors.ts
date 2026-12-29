@@ -13,3 +13,25 @@ export class AgentMeshError<TCode extends string = string> extends Error {
     this.code = code;
   }
 }
+
+export type DomainErrorCode =
+  | "VALIDATION_FAILED"
+  | "NOT_FOUND"
+  | "ALREADY_EXISTS"
+  | "INVALID_TRANSITION"
+  | "DEPENDENCY_CYCLE"
+  | "REVISION_CONFLICT"
+  | "NOT_READY"
+  | "ALREADY_CLAIMED"
+  | "NOT_ASSIGNED"
+  | "CLAIM_NOT_HELD"
+  | "SERVER_REQUIRED"
+  | "NOT_SHARED"
+  | "CHANGES_PENDING"
+  | "IN_USE"
+  | "PLAN_OUTDATED"
+  | "ROLLBACK_UNSAFE"
+  | "UNSAVED_CHANGES"
+  | "UNMERGED_BRANCH";
+
+export class DomainError extends AgentMeshError<DomainErrorCode> {}

@@ -1,6 +1,6 @@
 # Milestone 1 plan: domain and local storage
 
-**Status:** accepted with the recommended defaults, 2026-12-28. In progress.
+**Status:** implemented, 2026-12-28, with the recommended defaults. See "Changes during implementation".
 
 **Goal:** projects, agents, tasks and dependencies can be saved locally, and every change commits atomically with its event and, for shared projects, its outbox record.
 
@@ -112,3 +112,11 @@ The direction stays `storage → core → protocol`. `storage` gains `drizzle-or
 6. Rollback and multi-process tests, then documentation.
 
 **Done when** `yarn check` passes in CI on all three operating systems and every invariant above has a test.
+
+## Changes during implementation
+
+- **Status events moved to M3.** No M1 service changes a task's status, so `task.status_changed` and the specific status events will be added with the workflow that emits them. The transition rules themselves are in place.
+- **A small migration runner replaces Drizzle's**, which is unsafe when two processes start together. See [decision 0004](../decisions/0004-local-persistence.md).
+- **Two extra error codes:** `STORAGE_CLOSED` and `STORAGE_CONSTRAINT_FAILED`.
+- **New agents start `offline`**, because registering an agent does not mean it is running.
+- **Adding a dependency does not check the task's status.** M3 settled this: see [decision 0006](../decisions/0006-task-coordination.md).

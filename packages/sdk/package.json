@@ -1,0 +1,31 @@
+{
+  "name": "@agentmesh/sdk",
+  "version": "0.0.0",
+  "private": true,
+  "description": "TypeScript client for one AgentMesh project",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "@agentmesh/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup"
+  },
+  "dependencies": {
+    "@agentmesh/core": "workspace:^",
+    "@agentmesh/git": "workspace:^",
+    "@agentmesh/protocol": "workspace:^",
+    "@agentmesh/storage": "workspace:^",
+    "zod": "^4.6.7"
+  }
+}

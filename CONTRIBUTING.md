@@ -30,7 +30,11 @@ Tests and type checking read package source directly, so neither needs a build f
 
 ## Tests
 
-Put tests in `packages/<name>/test/**/*.test.ts` and import the package by name, so they exercise its public API. Use real SQLite files and real Git repositories in temporary directories rather than mocks. Close every handle: Windows will not delete open files.
+Put tests in `packages/<name>/test/**/*.test.ts` and import the package by name, so they exercise its public API. Tests that combine packages go in `tests/integration`. Use real SQLite files and real Git repositories in temporary directories rather than mocks. The server's tests start a private PostgreSQL server. They look for an installed version; set `AGENTMESH_TEST_POSTGRES_BIN` to the directory of `initdb` if yours is elsewhere. Close every handle: Windows will not delete open files.
+
+## Changing the database
+
+Edit `packages/storage/src/schema.ts`, run `yarn workspace @agentmesh/storage db:generate --name <change>`, and review the SQL. Add `STRICT` to new tables by hand. For the server, edit `apps/server/src/database/schema.ts` and use `@agentmesh/server` instead; add triggers by hand. Never edit a migration that has been released.
 
 ## Adding a package
 

@@ -21,12 +21,12 @@ const infrastructure = [
 ];
 
 /**
- * @param {string} name package directory
+ * @param {string} name package directory, below `packages` unless it has a path
  * @param {string[]} group forbidden import patterns
  * @param {string} message
  */
 const boundary = (name, group, message) => ({
-  files: [`packages/${name}/src/**/*.ts`],
+  files: [`${name.includes("/") ? name : `packages/${name}`}/src/**/*.ts`],
   rules: {
     "@typescript-eslint/no-restricted-imports": ["error", { patterns: [{ group, message }] }],
   },
@@ -39,7 +39,12 @@ export default defineConfig(
     files: ["**/*.ts"],
     extends: [tseslint.configs.strictTypeChecked, tseslint.configs.stylisticTypeChecked],
     languageOptions: {
-      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+      // The root project has every file. One program for each package would need far more memory.
+      parserOptions: { project: "./tsconfig.json", tsconfigRootDir: import.meta.dirname },
+    },
+    rules: {
+      // Allow `const { unwanted, ...rest } = value` as a way to omit a property.
+      "@typescript-eslint/no-unused-vars": ["error", { ignoreRestSiblings: true }],
     },
   },
   boundary(
@@ -56,6 +61,58 @@ export default defineConfig(
     "storage",
     ["@agentmesh/*", "!@agentmesh/core", "!@agentmesh/protocol"],
     "storage may depend only on core and protocol.",
+  ),
+  boundary(
+    "git",
+    ["@agentmesh/*", "!@agentmesh/core", "!@agentmesh/protocol"],
+    "git may depend only on core and protocol.",
+  ),
+  boundary(
+    "sdk",
+    ["@agentmesh/cli", "@agentmesh/mcp"],
+    "sdk is used by the other interfaces and must not depend on them.",
+  ),
+  boundary(
+    "adapters",
+    ["@agentmesh/*"],
+    "adapters only describe how to start agents, and must not depend on AgentMesh itself.",
+  ),
+  boundary(
+    "mcp",
+    [
+      "@agentmesh/*",
+      "!@agentmesh/protocol",
+      "!@agentmesh/sdk",
+      "child_process",
+      "node:child_process",
+      "fs",
+      "fs/*",
+      "node:fs",
+      "node:fs/*",
+    ],
+    "mcp reaches the project only through sdk, never files or processes.",
+  ),
+  boundary(
+    "cli",
+    [
+      "@agentmesh/*",
+      "!@agentmesh/adapters",
+      "!@agentmesh/mcp",
+      "!@agentmesh/protocol",
+      "!@agentmesh/sdk",
+    ],
+    "cli may depend only on sdk, mcp, adapters and protocol.",
+  ),
+  boundary(
+    "apps/server",
+    [
+      "@agentmesh/*",
+      "!@agentmesh/core",
+      "!@agentmesh/protocol",
+      "child_process",
+      "node:child_process",
+    ],
+    "the server may depend only on core and protocol, and never starts processes.",
   ),
   prettier,
 );

@@ -16,16 +16,21 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "migrations"
   ],
   "scripts": {
-    "build": "tsup"
+    "build": "tsup",
+    "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
     "@agentmesh/core": "workspace:^",
-    "better-sqlite3": "^13.2.0"
+    "@agentmesh/protocol": "workspace:^",
+    "better-sqlite3": "^13.2.0",
+    "drizzle-orm": "^0.45.4"
   },
   "devDependencies": {
-    "@types/better-sqlite3": "^9.6.0"
+    "@types/better-sqlite3": "^9.6.0",
+    "drizzle-kit": "^0.31.11"
   }
 }

@@ -1,0 +1,26 @@
+{
+  "name": "@agentmesh/cli",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The agentmesh command",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup"
+  },
+  "dependencies": {
+    "@agentmesh/adapters": "workspace:^",
+    "@agentmesh/mcp": "workspace:^",
+    "@agentmesh/protocol": "workspace:^",
+    "@agentmesh/sdk": "workspace:^",
+    "commander": "^15.1.0"
+  },
+  "bin": {
+    "agentmesh": "./dist/bin.js"
+  }
+}
