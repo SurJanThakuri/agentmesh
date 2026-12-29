@@ -16,7 +16,7 @@ import {
   TaskWorkflowService,
   WorkspaceService,
 } from "@agentmesh-dev/core";
-import { GitCli, ShellCheckRunner } from "@agentmesh-dev/git";
+import { ContainerSandbox, GitCli, ShellCheckRunner } from "@agentmesh-dev/git";
 import type { Project } from "@agentmesh-dev/protocol";
 import { openStorage } from "@agentmesh-dev/storage";
 import { configSchema, createConfig, readConfig, type Config } from "./config.js";
@@ -175,6 +175,7 @@ export async function openAny(
       integrations: new IntegrationService({
         ...dependencies,
         checkRunner: new ShellCheckRunner(),
+        ...(integration.sandbox && { sandbox: new ContainerSandbox(integration.sandbox) }),
         settings: {
           checks: integration.checks,
           checkTimeoutMs: integration.checkTimeoutMinutes * 60_000,

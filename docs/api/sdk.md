@@ -40,7 +40,7 @@ try {
 - Inputs are validated. Expected failures are an `AgentMeshError` with a stable `code`: `DomainError`, `GitError`, `StorageError` or `ClientError`.
 - Pass `{ actorId }` as the last argument to record which agent did something.
 - Updates accept `expectedRevision`, and fail with `REVISION_CONFLICT` if someone else changed the item.
-- `integrations.validate` accepts an `AbortSignal`. **It runs agents' code without a sandbox**, and the SDK does not ask first. Show `integrations.listChanges` and `integrations.checks` to a person before calling it.
+- `integrations.validate` accepts an `AbortSignal`. **It runs agents' code**, on this computer unless `config.integration.sandbox` is set, and the SDK does not ask first. Show `integrations.listChanges` and `integrations.checks` to a person before calling it.
 - The SDK does not enforce agent capabilities. The MCP server does.
 - Open a project once per process, and always close it.
 

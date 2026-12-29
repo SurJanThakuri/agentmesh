@@ -1,5 +1,6 @@
 import { spawn, type ChildProcess } from "node:child_process";
-import { join } from "node:path";
+import { statSync } from "node:fs";
+import { delimiter, isAbsolute, join } from "node:path";
 
 /** Variables that point Git at a particular repository, for example when run from a Git hook. */
 const REPOSITORY_VARIABLES = [
@@ -27,6 +28,18 @@ export function cleanEnvironment(): NodeJS.ProcessEnv {
   const environment = { ...process.env };
   for (const name of REPOSITORY_VARIABLES) Reflect.deleteProperty(environment, name);
   return environment;
+}
+
+/** Finds an installed program. Windows would otherwise also look in the current directory. */
+export function findProgram(name: string): string | undefined {
+  if (process.platform !== "win32") return name;
+  for (const entry of (process.env["PATH"] ?? "").split(delimiter)) {
+    const directory = entry.replace(/^"(.*)"$/, "$1");
+    if (!isAbsolute(directory)) continue;
+    const candidate = join(directory, `${name}.exe`);
+    if (statSync(candidate, { throwIfNoEntry: false })?.isFile()) return candidate;
+  }
+  return undefined;
 }
 
 /** Stops a process and the ones it started. On POSIX, `group` needs a `detached` child. */

@@ -15,6 +15,7 @@ export type GitErrorCode =
   | "PATH_EXISTS"
   | "WORKTREE_DIRTY"
   | "WORKTREE_IN_USE"
-  | "WORKTREE_LOCKED";
+  | "WORKTREE_LOCKED"
+  | "SANDBOX_UNAVAILABLE";
 
 export class GitError extends AgentMeshError<GitErrorCode> {}

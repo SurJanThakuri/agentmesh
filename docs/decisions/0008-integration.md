@@ -28,7 +28,7 @@
 
 ## Limits
 
-- **Validation runs agents' code before anyone approves it, and is not a sandbox.** Approval protects the target branch, not the computer. Checks have the user's file and network access, so they can read credentials stored in files. Review the planned merge before validating it, especially install scripts, tests and build configuration.
+- **Validation runs agents' code before anyone approves it.** It is a sandbox only with the container that [decision 0015](0015-sandboxed-checks.md) added. Without it, approval protects the target branch, not the computer. Checks then have the user's file and network access, so they can read credentials stored in files. Review the planned merge before validating it, especially install scripts, tests and build configuration.
 - Secrets are recognized by variable name only, so one with an ordinary name, such as `DATABASE_URL`, is passed on. Hiding them in output works on exact values only. An encoded or shortened secret is not recognized.
 - Merge commits skip the repository's commit hooks and are not signed.
 - `approve` records a name but cannot verify who calls it. Interfaces must keep it away from agents.

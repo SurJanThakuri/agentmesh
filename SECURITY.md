@@ -21,7 +21,8 @@ AgentMesh is pre-release software. Only the newest version gets fixes. It has ha
 ## What it does not protect
 
 - **AgentMesh is not a sandbox.** Agents run as you. An agent that can run shell commands can use Git directly, read your access token, or imitate a terminal to approve its own work. Limit its shell access, or run it in a container or under another user, if that matters.
-- **Checks run agents' code before anyone approves it**, with your files and network. Read the changes first, especially install scripts and test configuration. The repository's own Git hooks can run too.
+- **Checks run agents' code before anyone approves it.** By default they have your files and network, and the repository's own Git hooks can run too. Read the changes first, especially install scripts and test configuration, or [run checks in a container](docs/guides/cli.md#run-checks-in-a-container). A container is a strong barrier, but shares the kernel of its host. With network access, it can also reach services on your computer.
+- **Whoever changes `.agentmesh/config.json` changes the protection.** It is a normal file of the repository, so an integration can turn the container off for later ones. Watch for it among the changed files.
 - **Agents can disturb each other.** One can claim many tasks or slow down conflict detection. Limits exist for single requests, not for each user or agent.
 - **Conflict detection is a help, not a guarantee.** It finds overlapping files and failed merges, not changes that merge well but do not work together.
 - **Data is not encrypted at rest**, neither the local database nor the token file nor the server's database. Descriptions are stored as written, so keep secrets out of them.
