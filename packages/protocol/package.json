@@ -1,6 +1,6 @@
 {
   "name": "@agentmesh-dev/protocol",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Shared AgentMesh schemas and contracts",
   "license": "Apache-2.0",
   "homepage": "https://github.com/SurJanThakuri/agentmesh#readme",

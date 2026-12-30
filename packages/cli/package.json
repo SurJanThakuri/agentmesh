@@ -1,6 +1,6 @@
 {
   "name": "@agentmesh-dev/cli",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "The agentmesh command",
   "license": "Apache-2.0",
   "homepage": "https://github.com/SurJanThakuri/agentmesh#readme",
