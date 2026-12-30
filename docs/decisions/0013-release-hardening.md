@@ -21,5 +21,5 @@
 
 - Checks ran without a sandbox in this release. [Decision 0015](0015-sandboxed-checks.md) added one.
 - There are no limits for each user of a server, and no command that revokes all tokens at once.
-- The release workflow has not uploaded a new version yet. Version 0.6.0 was uploaded by hand.
-- Nobody has used AgentMesh for a real project yet.
+- Version 0.6.0 was uploaded by hand. The release workflow uploaded a new version for the first time with 0.7.0.
+- Nobody had used AgentMesh for a real project in this release. Since then, it has been used for three small changes to this repository, which are part of 0.7.0.
