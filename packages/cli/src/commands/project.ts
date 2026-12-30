@@ -74,7 +74,7 @@ export function addProjectCommands(app: App): void {
       app.project(async (client, { fix }: { fix?: true }) => {
         const repairs = fix ? await repairProject(client) : [];
         const diagnoses = await diagnoseProject(client);
-        const healthy = diagnoses.every(({ level }) => level === "ok");
+        const healthy = diagnoses.every(({ level }) => level === "ok" || level === "notice");
         const lines = diagnoses.map(
           ({ level, subject, message }) => `[${level}] ${subject}: ${message}`,
         );
